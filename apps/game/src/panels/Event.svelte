@@ -7,10 +7,11 @@
   import { openLink } from '../lib/links';
   import { sfx } from '../lib/sfx';
   import { COIN, PEARL } from '../lib/icons';
+  import KalenderCard from '../components/KalenderCard.svelte';
 
   let events = $state<any[] | null>(null);
   const SRC = Object.fromEntries(EVENT_POINT_SOURCES);
-  const LINK: Record<string, string> = { game_finish: '/#games', game_event_drop: '/#panen', race: '/#karung', fish: '/#fishing', visit: '/#friends', gift_sent: '/#friends', harvest: '/#garden', quest_claim: '/#quests', daily_claim: '/#daily', purchase: '/#shop' };
+  const LINK: Record<string, string> = { game_finish: '/#games', game_event_drop: '/#panen', race: '/#karung', fish: '/#fishing', visit: '/#friends', gift_sent: '/#friends', harvest: '/#garden', quest_claim: '/#quests', daily_claim: '/#daily', purchase: '/#shop', bareng_finish: '/#friends', kuis_harian: '/#kuis' };
   onMount(async () => { try { events = (await api.get('/api/events')).events; } catch (e) { fail(e); events = []; } });
 
   function left(ev: any) {
@@ -29,6 +30,7 @@
 </script>
 
 <Sheet title="Event">
+  <KalenderCard />
   {#if events === null}<p class="muted">Memuat…</p>
   {:else if events.length === 0}<p class="muted">Belum ada event. Nantikan event musiman berikutnya!</p>{/if}
   {#each events ?? [] as ev (ev.id)}

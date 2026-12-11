@@ -1,11 +1,11 @@
 // State global game (Svelte 5 runes). Semua angka penting berasal dari server;
 // client hanya menghitung ulang tampilan kebutuhan pet di antara respons.
-import { applyNeedDelta, canRotate, decayNeeds, houseLayout, needsWithSleep, occupied, petLookState, planProblem, rotatePlaced, type ItemLike, type Needs } from '@kb/shared';
+import { applyNeedDelta, canRotate, pickDecorEvent, decayNeeds, houseLayout, needsWithSleep, occupied, petLookState, planProblem, rotatePlaced, type ItemLike, type Needs } from '@kb/shared';
 import { api, ApiError, rid } from './api';
 import { sfx } from './sfx';
 
 export type View = 'home' | 'map' | 'garden' | 'karung' | 'fishing' | 'visit' | 'panen' | 'memori' | 'shop' | 'bakiak' | 'gasing' | 'layangan' | 'pinang' | 'duel' | 'alun' | 'kuis';
-export type Sheet = null | 'rooms' | 'duels' | 'bag' | 'friends' | 'pearls' | 'settings' | 'daily' | 'news' | 'collection' | 'feed' | 'seed' | 'kebun' | 'gift' | 'notifs' | 'quests' | 'wardrobe' | 'games' | 'event' | 'whatsnew' | 'save' | 'kerja' | 'sahabat';
+export type Sheet = null | 'rooms' | 'duels' | 'bag' | 'friends' | 'pearls' | 'settings' | 'daily' | 'news' | 'collection' | 'feed' | 'seed' | 'kebun' | 'gift' | 'notifs' | 'quests' | 'wardrobe' | 'games' | 'event' | 'whatsnew' | 'save' | 'kerja' | 'sahabat' | 'kado';
 
 export interface CatalogItem extends ItemLike {
   description: string;
@@ -94,7 +94,11 @@ export function items(): Map<string, CatalogItem> {
 export const item = (id: string | null | undefined) => (id ? items().get(id) : undefined);
 export const settings = () => G.catalog?.settings ?? {};
 /** Event berjalan yang punya dekorasi (untuk peta, rumah, dan Panen Buah). */
-export const activeDecor = () => (G.me?.events ?? []).find((e: any) => e.decor)?.decor ?? '';
+/** event yang dekorasinya tampil: bila beberapa event berjalan, yang paling akhir mulai (pasti, tidak tergantung urutan) */
+export const decorEvent = () => pickDecorEvent((G.me?.events ?? []) as any[]);
+export const activeDecor = () => decorEvent()?.decor ?? '';
+/** semua dekorasi event yang sedang berjalan (alun-alun: cemara Natal & jagung bakar bisa tampil bersamaan) */
+export const activeDecors = () => new Set<string>((G.me?.events ?? []).map((e: any) => e.decor).filter(Boolean));
 export const serverNow = () => G.now + G.offset;
 
 export function needsNow(pet = G.me?.pet): Needs {

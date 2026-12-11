@@ -85,6 +85,8 @@ async function tick(myGen: number) {
       // Lomba Mancing (papan skor / hasil) untuk bar & papan alun-alun
       ALUN.lomba = previewLomba(r.serverNow ?? Date.now()) ?? r.lomba ?? null;
       ALUN.ramai = PREVIEW.ramai !== null && r.pier ? { anglers: PREVIEW.ramai, need: 3, xp: 1 } : r.ramai ?? null;
+      // Hitung Mundur Tahun Baru: selisih jam server & HP disimpan agar angka di layar mengikuti jam server
+      ALUN.hitung = r.hitung ? { ...r.hitung, got: Date.now() } : null;
     }
     if (H.hostId === SQUARE && !r.live && r.reason) {
       // alun-alun ditutup admin / pet tertidur / pet sedang kerja sambilan: kembali ke peta kampung
@@ -154,6 +156,9 @@ function handle(e: any) {
     case 'emote': if (!mine) bubble(e.from, { emote: e.emote }, 2600); break;
     case 'act': if (!mine && !H.hidden.includes(e.from)) bubble(e.from, { text: ACT_SAY[e.act] ?? 'Main yuk!' }, 3000); break;
     case 'kick': if (e.target !== H.me && seq) toast(`${e.name} diantar pulang.`); break;
+    // pergantian tahun di alun-alun: lencana saksi dicatat server, keadaan pemain dimuat ulang
+    // pergantian tahun: ucapan sudah tampil di kartu Hitung Mundur & bar alun-alun (tanpa toast agar tidak dobel)
+    case 'tahunbaru': if (seq) { sfx.level(); refreshMe().catch(() => {}); poke(); } break;
     // tuan rumah: pet tamu memakai perabotnya (tip koin masuk dompet)
     case 'fasilitas':
       if (!mine && H.hostId === G.me?.user?.id) {
@@ -178,7 +183,7 @@ function handle(e: any) {
       break;
   }
 }
-export const ACT_SAY: Record<string, string> = { sapa: 'Halo!', peluk: 'Peluk!', camilan: 'Ini camilan!', kejar: 'Kejar aku!', duduk: 'Duduk bareng, yuk', nonton: 'Seru!', naik: 'Wiii!', ayun: 'Hore!', joget: 'Joget!', teduh: 'Adem…' };
+export const ACT_SAY: Record<string, string> = { sapa: 'Halo!', peluk: 'Peluk!', camilan: 'Ini camilan!', kejar: 'Kejar aku!', duduk: 'Duduk bareng, yuk', nonton: 'Seru!', naik: 'Wiii!', ayun: 'Hore!', joget: 'Joget!', teduh: 'Adem…', terompet: 'Tet-teret-teret!' };
 
 /** Masuk ke rumah (tamu atau tuan rumah). Aman dipanggil berulang. */
 export function enterHouse(hostId: string, roomId: string) {

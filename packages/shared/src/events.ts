@@ -8,6 +8,7 @@ export const EVENT_DECOR: [string, string][] = [
   ['kembangapi', 'Kembang api'],
   ['hujan', 'Musim hujan'],
   ['bunga', 'Kelopak bunga'],
+  ['natal', 'Natal: salju & lampu kelap-kelip'],
 ];
 
 /** Peristiwa yang memberi poin event. Kunci = nama peristiwa yang dicatat server. */
@@ -22,7 +23,21 @@ export const EVENT_POINT_SOURCES: [string, string][] = [
   ['quest_claim', 'Selesaikan tugas'],
   ['daily_claim', 'Ambil hadiah harian'],
   ['purchase', 'Belanja di toko'],
+  ['bareng_finish', 'Selesaikan permainan Main Bareng'],
+  ['kuis_harian', 'Selesaikan Kuis Harian'],
 ];
+
+/** Event aktif yang dekorasinya dipakai saat beberapa event berjalan bersamaan:
+ *  yang paling akhir mulai menang, bila sama, id terkecil (urutan pasti, tidak tergantung urutan data). */
+export function pickDecorEvent<T extends { id: string; decor?: string | null; starts_at: string | number | Date }>(events: readonly T[] | null | undefined): T | null {
+  let best: T | null = null, bt = -Infinity;
+  for (const e of events ?? []) {
+    if (!e?.decor) continue;
+    const t = new Date(e.starts_at).getTime();
+    if (!best || t > bt || (t === bt && e.id < best.id)) { best = e; bt = t; }
+  }
+  return best;
+}
 
 export interface EventMilestone {
   points: number;
@@ -83,8 +98,15 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
     key: 'tahunbaru', label: 'Tahun Baru', name: 'Malam Tahun Baru', color: '#3F5FBF', decor: 'kembangapi', multiplier: 1.25, tokenName: 'Bintang',
     description: 'Kembang api di langit kampung! Main bareng teman dan sambut tahun baru dengan hadiah.',
     start: [12, 28], days: 7, repeatYearly: true,
-    points: P({ game_finish: 10, game_event_drop: 2, visit: 6, quest_claim: 8, daily_claim: 10 }),
-    milestones: [{ points: 50, coin: 120 }, { points: 150, item: 'topi-tahunbaru' }, { points: 300, pearl: 5 }],
+    points: P({ game_finish: 10, game_event_drop: 2, visit: 6, quest_claim: 8, daily_claim: 10, bareng_finish: 8 }),
+    milestones: [{ points: 50, coin: 120 }, { points: 150, item: 'topi-tahunbaru' }, { points: 230, item: 'terompet-kertas' }, { points: 320, pearl: 5 }],
+  },
+  {
+    key: 'natal', label: 'Natal (20–27 Desember)', name: 'Natal di Kampung', color: '#2F8A5B', decor: 'natal', multiplier: 1.2, tokenName: 'Kado',
+    description: 'Lampu kelap-kelip dan salju tipis di kampung! Kirim hadiah ke teman, main bareng, dan kumpulkan kado untuk hadiah hangat akhir tahun.',
+    start: [12, 20], days: 8, repeatYearly: true,
+    points: P({ gift_sent: 12, visit: 6, daily_claim: 10, bareng_finish: 8, kuis_harian: 8, game_event_drop: 2 }),
+    milestones: [{ points: 40, coin: 150 }, { points: 120, item: 'syal-rajut-natal' }, { points: 240, item: 'pohon-cemara-hias' }, { points: 360, item: 'toples-nastar', qty: 3 }, { points: 520, pearl: 5 }],
   },
   {
     key: 'hujan', label: 'Musim Hujan', name: 'Musim Hujan Tiba', color: '#3F7FBF', decor: 'hujan', multiplier: 1.1, tokenName: 'Tetes air',

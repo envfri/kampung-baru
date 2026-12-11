@@ -1,11 +1,11 @@
 <script lang="ts">
   // Bar alun-alun: siapa saja di sini, acara panggung, kabar acara (arak-arakan, wahana, malam), obrolan & ekspresi, joget saat musik, foto bareng,
   // dan pulang ke peta kampung. Ketuk pet orang lain untuk kartu profilnya (ajak berteman, laporkan, blokir).
-  import { G, serverNow, settings } from '../lib/game.svelte';
+  import { G, serverNow, settings, activeDecors } from '../lib/game.svelte';
   import { H, say, emote, takePhoto } from '../lib/house.svelte';
   import { EMOTE_ICON, EMOTE_LABEL } from '../lib/houseArt';
-  import { squareShow, PHOTO_POSES, ALUN_LAYOUT, SQUARE_SNACKS, paradeAt, lombaAt, LOMBA_SIAP, fmtGrams } from '@kb/shared';
-  import { ALUN, PREVIEW, nightNow } from '../lib/alun.svelte';
+  import { squareShow, PHOTO_POSES, ALUN_LAYOUT, SQUARE_SNACKS, SQUARE_EVENT_SNACKS, wibJam, paradeAt, lombaAt, LOMBA_SIAP, fmtGrams } from '@kb/shared';
+  import { ALUN, PREVIEW, nightNow, hitungPhaseNow } from '../lib/alun.svelte';
   import { BG } from '../lib/bareng.svelte';
   import { barengTiles, playersOf, tileIndex } from '../lib/barengTiles';
   import { sfx } from '../lib/sfx';
@@ -28,14 +28,20 @@
   const lombaOn = LOMBA_SIAP || PREVIEW.lomba;
   const mmss = (ms: number) => { const v = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
   const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
+  /* Malam Tahun Baru: terompet & jagung bakar hanya selama event berdekorasi kembang api; hitung mundur dari sinkron alun-alun */
+  const tahunBaru = $derived(activeDecors().has('kembangapi'));
+  const hm = $derived(hitungPhaseNow(ALUN.hitung, G.now));
   const RIDE_NAME: Record<string, string> = { bianglala: 'Naik bianglala', kereta: 'Naik kereta', arak: 'Ikut arak-arakan' };
   /** satu kabar paling penting saat ini; join = tombol Ikut, cancel = tombol Batal */
-  const ev = $derived.by((): { t: string; hot?: boolean; join?: boolean; cancel?: boolean; fish?: boolean; papan?: boolean } => {
+  const ev = $derived.by((): { t: string; hot?: boolean; join?: boolean; cancel?: boolean; fish?: boolean; papan?: boolean; tiup?: boolean } => {
     const LV = ALUN.lomba;
     const r = ALUN.ride;
     if (r) return r.phase === 'tunggu'
       ? { t: r.kind === 'kereta' ? `Kereta datang ${mmss(r.at - now)}` : r.kind === 'bianglala' ? `Gondola datang ${mmss(r.at - now)}` : `Arak-arakan mulai ${mmss(r.at - now)}`, cancel: true }
       : { t: `${RIDE_NAME[r.kind]} · ${mmss(r.until - now)}`, hot: true };
+    // Hitung Mundur Tahun Baru: paling penting selama berjalan
+    if (ALUN.hitung && hm?.phase === 'hitung') return { t: `Hitung mundur ${ALUN.hitung.tahun} · ${mmss(hm.left)}`, hot: true, tiup: tahunBaru };
+    if (ALUN.hitung && hm?.phase === 'pesta') return { t: `Selamat Tahun Baru ${ALUN.hitung.tahun}!`, hot: true, tiup: tahunBaru };
     if (parade.on) return { t: 'Ondel-ondel lewat!', hot: true, join: parade.joinable };
     if (night.kembangApi) return { t: 'Kembang api!', hot: true };
     // Lomba Mancing: papan skor dari server (pemimpin sementara), hitung mundur, hasil
@@ -44,6 +50,7 @@
     if (lombaOn && lomba.phase === 'daftar') return { t: `Lomba Mancing ${mmss(lomba.inMs)} lagi`, hot: true, fish: true };
     if (lombaOn && LV?.phase === 'hasil' && LV.results?.length) { const w = LV.results.find((r) => r.rank === 1); return { t: w ? `Juara Lomba Mancing: ${w.name}` : 'Lomba Mancing selesai', papan: true }; }
     if (parade.start - now <= 120_000) return { t: `Arak-arakan ${mmss(parade.start - now)} lagi`, join: parade.joinable };
+    if (ALUN.hitung && hm?.phase === 'nanti') return { t: `Hitung mundur ${ALUN.hitung.tahun} mulai pukul ${wibJam(ALUN.hitung.from)} WIB`, tiup: tahunBaru };
     if (night.layar) return { t: 'Layar tancap diputar' };
     if (lombaOn && lomba.inMs < parade.start - now) return { t: `Lomba Mancing ${mins(lomba.inMs)} mnt lagi` };
     return { t: `Arak-arakan ${mins(parade.start - now)} mnt lagi` };
@@ -66,6 +73,9 @@
     { k: `teduh@${at('alun-beringin')}`, l: 'Berteduh di bawah beringin' },
     { k: `duduk@${at('alun-bangku')}`, l: 'Duduk santai di bangku' },
     ...['alun-dawet', 'alun-bakso', 'alun-arummanis'].map((id) => ({ k: `jajan@${at(id)}`, l: `Jajan ${SQUARE_SNACKS[id].name} (${SQUARE_SNACKS[id].coins} koin)` })),
+    // Malam Tahun Baru (hanya selama event)
+    ...Object.entries(SQUARE_EVENT_SNACKS).map(([id, sn]) => ({ k: `jajan@${at(id)}`, l: `Jajan ${sn.name} (${sn.coins} koin)`, decor: sn.decor })),
+    { k: 'terompet', l: 'Tiup terompet', decor: 'kembangapi' },
     // Pojok Wahana
     { k: `bianglala@${at('alun-bianglala')}`, l: 'Naik bianglala' },
     { k: `kereta@${at('alun-halte')}`, l: 'Naik Kereta Kelinci' },
@@ -73,7 +83,7 @@
     { k: `arak@${at('alun-ondel')}`, l: 'Ikut arak-arakan', arak: true },
     { k: `mancing@${at('alun-kolam')}`, l: 'Mancing bareng di kolam' },
     { k: `layar@${at('alun-layar')}`, l: 'Nonton layar tancap', night: true },
-  ] as { k: string; l: string; show?: boolean; arak?: boolean; night?: boolean }[];
+  ] as { k: string; l: string; show?: boolean; arak?: boolean; night?: boolean; decor?: string }[];
   function play(k: string) { pop = null; sfx.tap(); H.actReq = { kind: k }; }
   /* main bareng: ubin dari BARENG_GAMES (benda tempat mainnya harus ada di alun-alun) */
   const tiles = $derived(barengTiles('alun', settings().features, settings()));
@@ -115,6 +125,7 @@
     {#if ev.cancel}<button class="mini" onclick={() => { sfx.tap(); ALUN.cancel++; }}>Batal</button>{/if}
     {#if ev.fish && !ALUN.ride}<button class="mini" disabled={!H.live} onclick={() => play(`mancing@${at('alun-kolam')}`)}>Ikut</button>{/if}
     {#if ev.papan}<button class="mini" onclick={() => { sfx.tap(); ALUN.board = true; }}>Papan</button>{/if}
+    {#if ev.tiup && !ALUN.ride}<button class="mini" disabled={!H.live} onclick={() => play('terompet')}>Tiup terompet</button>{/if}
   </p>
 
   {#if chatting}
@@ -153,7 +164,7 @@
         {/each}
       </div>
       <span class="sec">JALAN-JALAN & JAJAN</span>
-      {#each PLAY.filter((a) => !a.night || night.layar) as a (a.k)}
+      {#each PLAY.filter((a) => (!a.night || night.layar) && (!a.decor || activeDecors().has(a.decor))) as a (a.k)}
         {@const off = (a.show && !show.playing) || (a.arak && !parade.joinable) || !!ALUN.ride}
         <button class="btn sm" disabled={off} onclick={() => play(a.k)}>{a.l}{a.show && !show.playing ? ` · mulai ${secs} dtk lagi` : a.arak && !parade.joinable ? ` · mulai ${mins(parade.start - now)} mnt lagi` : ''}</button>
       {/each}
