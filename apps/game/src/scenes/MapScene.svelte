@@ -3,7 +3,7 @@
   // Peta kampung: pet berjalan menyusuri jalan ke tempat yang diketuk (toko, kebun, kolam, ...), lalu masuk.
   import { onDestroy, onMount, untrack } from 'svelte';
   import { renderMap, renderPet, MAP_VIEWBOX } from '@kb/shared';
-  import { G, toast, activeDecor, wearItems, isSleeping, serverNow } from '../lib/game.svelte';
+  import { G, toast, activeDecor, wearItems, isSleeping, serverNow, promoNow } from '../lib/game.svelte';
   import { sfx } from '../lib/sfx';
   import { api } from '../lib/api';
   import { K, working, shift, petFree, uniformWear, workLoc, sisa, boardSeen } from '../lib/kerja.svelte';
@@ -37,6 +37,9 @@
   /** Pondok Sahabat baru: lencana BARU sampai panelnya pernah dibuka di HP ini */
   const pondok = $derived(locs.find((l) => l.kind === 'sahabat' && l.enabled !== false));
   const baruP = $derived(!!pondok && sahabatOn() && !pondokSeen() && G.sheet !== 'sahabat');
+  /** promo diskon Mutiara berjalan: lencana "-30%" di atas Toko Mutiara */
+  const tokoM = $derived(locs.find((l) => l.kind === 'pearl' && l.enabled !== false));
+  const promoPct = $derived(G.now > 0 && tokoM ? promoNow()[0]?.pct ?? 0 : 0);
   let atWork = $state(false);
   const workLeft = $derived(job && atWork && G.now > 0 ? sisa((shift()?.endsAt ?? 0) - serverNow()) : '');
 
@@ -296,6 +299,12 @@
       <g class="baru" pointer-events="none" transform="translate({lowongan.x + 40} {lowongan.y - 104})">
         <rect x="-24" y="-11" width="48" height="22" rx="11" fill="#E0583F" stroke="#2B2F4A" stroke-width="2.2" />
         <text x="0" y="5" text-anchor="middle" class="bt">BARU</text>
+      </g>
+    {/if}
+    {#if promoPct && tokoM}
+      <g class="pbaru" pointer-events="none" transform="translate({tokoM.x + 50} {tokoM.y - 84})">
+        <rect x="-27" y="-11" width="54" height="22" rx="11" fill="#C8372D" stroke="#2B2F4A" stroke-width="2.2" />
+        <text x="0" y="5" text-anchor="middle" class="bt">-{promoPct}%</text>
       </g>
     {/if}
     {#if baruP && pondok}

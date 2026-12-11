@@ -12,6 +12,7 @@ import { drainOutbox } from './outbox';
 import { getTemplate } from './notify-config';
 import { settlePet, isAsleep, type PetRow } from './state';
 import { jobInfo } from './kerja';
+import { settleUndangan } from './undang';
 
 const LOCK = 7_420_011;
 
@@ -152,6 +153,9 @@ export async function runJobs(db: Db, log?: any) {
     await db.query(`delete from friend_requests where created_at < now() - interval '60 days'`).catch(() => {});
     await db.query(`delete from visit_acts where created_at < now() - interval '180 days'`).catch(() => {});
   }
+
+  // Ajak Teman Baru: bayar hadiah undangan yang sudah memenuhi syarat
+  try { await settleUndangan(db, undefined, log); } catch (e) { log?.warn?.({ err: String(e) }, 'Ajak Teman: proses undangan gagal'); }
 
   // antrean email & WhatsApp (broadcast, event, jam tenang, percobaan ulang)
   if (mailEnabled() || waEnabled()) {

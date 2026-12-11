@@ -34,6 +34,8 @@
   import Launch from './pages/Launch.svelte';
   import Site from './pages/Site.svelte';
   import Kuis from './pages/Kuis.svelte';
+  import Undang from './pages/Undang.svelte';
+  import Promo from './pages/Promo.svelte';
   import { APP_VERSION } from '@kb/shared';
 
   const NAV = [
@@ -60,6 +62,8 @@
       { k: 'moderation', label: 'Moderasi', icon: 'shield', min: 'moderator', C: Moderation, badge: 'reports' },
       { k: 'payments', label: 'Pembayaran', icon: 'card', min: 'admin', C: Payments, badge: 'payments', amber: true },
       { k: 'packages', label: 'Paket Mutiara', icon: 'gem', min: 'moderator', C: Packages },
+      { k: 'promo', label: 'Promo Mutiara', icon: 'tag', min: 'moderator', C: Promo },
+      { k: 'undang', label: 'Ajak Teman', icon: 'gift', min: 'moderator', C: Undang, badge: 'undang', amber: true },
       { k: 'launch', label: 'Peluncuran', icon: 'rocket', min: 'admin', C: Launch },
     ] },
     { group: 'Sistem', items: [

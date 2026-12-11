@@ -22,6 +22,8 @@ import { seedPackV22 } from './db/seed-mandi2';
 import { seedPackV23 } from './db/seed-sahabat';
 import { seedPackV24 } from './db/seed-natal';
 import { seedPackV25, syncKuisBank } from './db/seed-kuis';
+import { backfillUndangan } from './lib/undang';
+import { seedProgramAkhirTahun } from './db/seed-promo';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -34,6 +36,7 @@ import gardenRoutes from './routes/garden';
 import paymentRoutes from './routes/payments';
 import adminRoutes, { ensureAdmin } from './routes/admin';
 import adminExtraRoutes from './routes/admin-extra';
+import adminUndangRoutes from './routes/admin-undang';
 import adminContentRoutes from './routes/admin-content';
 import adminCommsRoutes from './routes/admin-comms';
 import notifyRoutes from './routes/notify';
@@ -102,6 +105,10 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV23(db)) app.log.info('Paket konten 23 (Sahabat Mungil: Pondok Sahabat, 9 sahabat, Camilan Sahabat, tugas & lencana) ditambahkan');
   if (await seedPackV24(db)) app.log.info('Paket konten 24 (Sahabat Edisi Natal: Beruang Es & Rusa Kutup di Toko Mutiara, terbatas sampai 6 Januari) ditambahkan');
   if (await seedPackV25(db)) app.log.info('Paket konten 25 (Cerdas Cermat Kampung: bank soal kuis, tugas Jawab Kuis Harian, lencana Si Pintar & Juara Cerdas Cermat) ditambahkan');
+  // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
+  if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
+  // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)
+  await backfillUndangan(db, app.log).catch((e) => app.log.warn({ err: String(e) }, 'Ajak Teman: susulan gagal'));
   // soal baru di kuis-soal.json (rilis berikutnya) ditambahkan tiap start; soal yang ada / dihapus admin tidak disentuh
   { const r = await syncKuisBank(db, undefined, app.log); if (r.added) app.log.info({ added: r.added }, 'bank soal kuis: soal baru ditambahkan'); }
   await migrateNotifySettings(db);
@@ -187,6 +194,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   await app.register(paymentRoutes, { db });
   await app.register(adminRoutes, { db });
   await app.register(adminExtraRoutes, { db });
+  await app.register(adminUndangRoutes, { db });
   await app.register(adminContentRoutes, { db });
   await app.register(adminCommsRoutes, { db });
   await app.register(notifyRoutes, { db });

@@ -3,8 +3,8 @@
   // Toko pakaian (Butik Benang): tab per bagian tubuh, manekin, "Coba" di pet sendiri & Kaca Pas (beli sekaligus).
   import { onMount } from 'svelte';
   import ItemCard from '../components/ItemCard.svelte';
-  import { G, canBuy, effText, fmt, owned, hasItem, run, post, toast, switchRoom, settings, serverNow, fx, item as itemOf } from '../lib/game.svelte';
-  import { footprint, itemIcon, renderPet, mannequinSVG, shade, PREMIUM_SETS, PREMIUM_SET_BY_KEY, bundlePrice, growText, isEdisi, EDISI_SPESIAL, EDISI_EFEK, EDISI_NATAL, sisaWaktu, tanggalWIB } from '@kb/shared';
+  import { G, canBuy, effText, fmt, owned, hasItem, run, post, toast, switchRoom, settings, serverNow, fx, mutiara, promoNow, promoNext, item as itemOf } from '../lib/game.svelte';
+  import { footprint, itemIcon, renderPet, mannequinSVG, shade, PREMIUM_SETS, PREMIUM_SET_BY_KEY, setPrice, promosOf, PROMO_SCOPE_LABEL, growText, isEdisi, EDISI_SPESIAL, EDISI_EFEK, EDISI_NATAL, sisaWaktu, tanggalWIB } from '@kb/shared';
   import { api } from '../lib/api';
   import { COIN, PEARL, I } from '../lib/icons';
   import { sfx } from '../lib/sfx';
@@ -64,8 +64,15 @@
   const sets = $derived(loc?.kind === 'pearl' ? PREMIUM_SETS.map((st) => {
     const its = st.items.map((id) => all.find((i) => i.id === id)).filter(Boolean) as any[];
     const left = its.filter((i) => !hasItem(i.id));
-    return { st, its, left, bp: bundlePrice(left.map((i) => i.price_pearl), Number(settings().premium?.bundleDiscount ?? 20)) };
+    return { st, its, left, bp: setPrice(left, Number(settings().premium?.bundleDiscount ?? 20), promosOf(settings()), nowMin * 60_000) };
   }).filter((x) => x.its.length) : []);
+  // promo diskon Mutiara (jadwal dari admin): spanduk di Toko Mutiara + harga coret di kartu barang
+  const promo = $derived(nowMin > 0 ? promoNow()[0] ?? null : null);
+  const soon = $derived.by(() => { const p = nowMin > 0 ? promoNext() : null; return p && new Date(p.from).getTime() - nowMin * 60_000 < 3 * 86_400_000 ? p : null; });
+  function promoText(p: any) {
+    const what = p.scope === 'set' ? 'untuk barang set premium' : p.scope === 'pilih' ? 'untuk barang pilihan' : 'untuk semua barang Mutiara';
+    return `Diskon ${p.pct}% ${what}${p.edisi ? '' : ' (kecuali Edisi Spesial)'}`;
+  }
   async function buySet(x: (typeof sets)[number]) {
     if (confirm !== 'set:' + x.st.key) { confirm = 'set:' + x.st.key; sfx.tap(); return; }
     confirm = '';
@@ -116,10 +123,11 @@
   const seedLock = (it: any) => (it.kind === 'seed' && Number(it.data?.minLevel) > (G.me.pet?.level ?? 1) ? Number(it.data.minLevel) : 0);
 
   async function buy(it: any, currency: 'coin' | 'pearl') {
-    const price = currency === 'coin' ? it.price_coin : it.price_pearl;
+    // harga Mutiara setelah promo dikirim ke server: bila promo baru saja berakhir/berubah, server menolak (price_changed) dan tidak memotong
+    const price = currency === 'coin' ? it.price_coin : mutiara(it).price;
     if ((currency === 'pearl' || price >= 150 || it.kind === 'room') && confirm !== it.id + currency) { confirm = it.id + currency; sfx.tap(); return; }
     confirm = '';
-    const r: any = await run(() => post('/api/shop/buy', { itemId: it.id, currency }));
+    const r: any = await run(() => post('/api/shop/buy', { itemId: it.id, currency, price }));
     if (!r) return;
     sfx.coin();
     if (it.kind === 'room') { sfx.level(); const inc = bonusText(r.bonus); toast(inc ? `${it.name} sudah dibangun! ${inc[0].toUpperCase()}${inc.slice(1)} sudah masuk Tas. Ketuk Lihat untuk masuk.` : `${it.name} sudah dibangun! Ketuk Lihat untuk masuk.`, 'good', inc ? 4800 : undefined); }
@@ -140,7 +148,7 @@
   let lastTry = $state('');
   const triedItems = $derived(Object.values(tried).map((id) => itemOf(id)).filter(Boolean) as any[]);
   const toBuy = $derived(triedItems.filter((i) => !hasItem(i.id) && canBuy(i)));
-  const total = $derived(toBuy.reduce((t, i) => (i.price_coin > 0 ? { ...t, coin: t.coin + i.price_coin } : { ...t, pearl: t.pearl + i.price_pearl }), { coin: 0, pearl: 0 }));
+  const total = $derived(toBuy.reduce((t, i) => (i.price_coin > 0 ? { ...t, coin: t.coin + i.price_coin } : { ...t, pearl: t.pearl + mutiara(i).price }), { coin: 0, pearl: 0 }));
   const short = $derived(G.me.wallet.coin < total.coin || G.me.wallet.pearl < total.pearl);
   function tryOn(it: any) {
     const s = slotOf(it);
@@ -283,6 +291,14 @@
     {/if}
     {#if loc?.kind === 'pearl'}
       <button class="btn block pearlbuy" onclick={() => (G.sheet = 'pearls')}>{@html PEARL} Tambah Mutiara</button>
+      {#if promo}
+        <div class="promoban" role="note">
+          <span class="ptag">-{promo.pct}%</span>
+          <div><b>{promo.name}</b><p>{promoText(promo)}{#if sisaWaktu(promo.to, nowMin * 60_000)}{' '}· <span class="pleft">{sisaWaktu(promo.to, nowMin * 60_000)}</span>{/if}</p></div>
+        </div>
+      {:else if soon}
+        <p class="hint psoon">Segera: <b>{soon.name}</b>, diskon {soon.pct}% {PROMO_SCOPE_LABEL[soon.scope as 'semua'].toLowerCase()} mulai {tanggalWIB(soon.from)}.</p>
+      {/if}
     {/if}
 
     {#if G.shopTab === 'buy' || !loc?.sells_back}
@@ -318,7 +334,7 @@
         {/if}
       {/if}
       {#if cat === 'set'}
-        <p class="hint">Paket berisi semua item set yang belum kamu punya, hemat {settings().premium?.bundleDiscount ?? 20}%. Pasang {settings().premium?.bonusMin ?? 3} item atau lebih dari set yang sama di satu ruangan untuk efek suasana.</p>
+        <p class="hint">Paket berisi semua item set yang belum kamu punya, hemat {settings().premium?.bundleDiscount ?? 20}%{#if promo}{' '}(selama promo kamu dapat harga yang lebih murah: diskon paket atau diskon promo, tidak ditumpuk){/if}. Pasang {settings().premium?.bonusMin ?? 3} item atau lebih dari set yang sama di satu ruangan untuk efek suasana.</p>
         {#each sets as x (x.st.key)}
           <div class="set" style="--sc:{x.st.color}">
             <div class="sh"><b>{x.st.name}</b><span>{x.its.length - x.left.length}/{x.its.length} dimiliki</span></div>
@@ -343,8 +359,10 @@
           {@const buddyOwned = it.kind === 'sahabat' && ownsSp(SAHABAT_BY_ITEM[it.id] ?? '')}
           {@const on = it.kind === 'wear' && tried[slotOf(it)] === it.id}
           {@const left = isEdisi(it) ? sisaWaktu(it.available_to, nowMin * 60_000) : ''}
+          {@const pp = mutiara(it)}
           <ItemCard {it} sub={sub(it)} tried={on} badge={it.event_id && eventIds.has(it.event_id) ? 'Event' : mine || buddyOwned ? 'Punya' : owned(it.id) ? `×${owned(it.id)}` : isNew(it) ? 'Baru' : ''}>
             {#if left}<span class="cd" title="Edisi terbatas">⏳ {left}</span>{/if}
+            {#if pp.promo}<span class="pcut" title={pp.promo.name}>Diskon {pp.promo.pct}%</span>{/if}
             {#if it.kind === 'room' && bonusText(it.data?.bonusItems)}<p class="incl"><b>Termasuk:</b> {bonusText(it.data?.bonusItems)}</p>{/if}
             <div class="acts">
               {#if it.kind === 'wear'}
@@ -365,8 +383,8 @@
                   </button>
                 {/if}
                 {#if it.price_pearl > 0}
-                  <button class="btn sm" class:hot={confirm === it.id + 'pearl'} disabled={G.busy || G.me.wallet.pearl < it.price_pearl} onclick={() => buy(it, 'pearl')}>
-                    {#if confirm === it.id + 'pearl'}Yakin?{:else}{@html PEARL}{fmt(it.price_pearl)}{/if}
+                  <button class="btn sm" class:hot={confirm === it.id + 'pearl'} disabled={G.busy || G.me.wallet.pearl < pp.price} onclick={() => buy(it, 'pearl')}>
+                    {#if confirm === it.id + 'pearl'}Yakin?{:else}{@html PEARL}{fmt(pp.price)}{#if pp.promo}<s class="was">{fmt(pp.base)}</s>{/if}{/if}
                   </button>
                 {/if}
               {/if}
@@ -488,6 +506,14 @@
   .natban b { position: relative; font-size: 17px; font-weight: 800; color: #FFE27A; }
   .natban p { position: relative; margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .natsnow { position: absolute; right: 6px; top: 4px; width: 120px; height: 40px; opacity: .9; pointer-events: none; }
+  .pcut { font-size: 12px; font-weight: 800; color: #fff; background: #C8372D; border-radius: 999px; padding: 0 8px; align-self: flex-start; }
+  .was { margin-left: 4px; font-weight: 700; opacity: 0.7; font-size: 0.85em; }
+  .promoban { display: flex; gap: 10px; align-items: center; margin: 8px 0 4px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #FFF0D9, #FFE1E1); border: 2px solid #E0583F; color: #4A2418; }
+  .promoban .ptag { flex: none; font-size: 18px; font-weight: 900; color: #fff; background: #C8372D; border-radius: 12px; padding: 6px 9px; transform: rotate(-4deg); }
+  .promoban b { font-size: 15px; }
+  .promoban p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; }
+  .promoban .pleft { font-weight: 800; color: #8E2A1E; white-space: nowrap; }
+  .psoon { margin-top: 6px; }
   .cd { font-size: 12px; font-weight: 800; color: #8E2A1E; background: #FFE9D6; border: 1.5px solid #E0583F; border-radius: 999px; padding: 0 8px; }
   .incl { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.2; color: #6B3FA0; background: #F1EAFB; border-radius: 8px; padding: 2px 6px; overflow-wrap: anywhere; }
   .incl b { font-weight: 800; }

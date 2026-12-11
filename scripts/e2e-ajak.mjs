@@ -47,7 +47,7 @@ async function layout(p, tag) {
     const hit = (s) => [...document.querySelectorAll(s)].map((e) => [s, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top).map(([s]) => s);
     const over = ['.hud', '.roombar', '.needs', '.event', '.jbtn', '.acts', '.dock', 'button.chip'].flatMap(hit);
     const btns = [...document.querySelectorAll('.ajak button')].map((e) => e.getBoundingClientRect().height);
-    const speech = [...document.querySelectorAll('.bubble')].filter((e) => !e.classList.contains('hb') && e.checkVisibility()).length;
+    const speech = [...document.querySelectorAll('.bubble')].filter((e) => !e.classList.contains('hb') && !e.classList.contains('btip') && e.checkVisibility()).length; // btip = gelembung sahabat ("Ciap? Ketuk aku!"), bukan celetukan pet
     const pet = document.querySelector('.room .pet').getBoundingClientRect();
     return { a: { l: a.left, r: a.right, t: a.top, b: a.bottom }, over, btns, speech, down: document.querySelector('.ajak').classList.contains('down'), petTop: pet.top, petBottom: pet.bottom, w: innerWidth, h: innerHeight, text: document.querySelector('.ajak p').innerText };
   });

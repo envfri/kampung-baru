@@ -4,6 +4,28 @@ Semua perubahan BUPI. Versi mengikuti [semver](https://semver.org/lang/id/): fit
 
 > Berkas ini dibuat dari `packages/shared/src/changelog.ts` dengan `npm run changelog`. Jangan diedit langsung.
 
+## 0.50.0 · 2026-12-11 · Ajak Teman Baru & Promo Akhir Tahun
+
+_Ajak teman baru main BUPI dan dapat +5 Mutiara untuk tiap teman, plus diskon barang Mutiara sepanjang Desember._
+
+### Baru
+
+- Ajak Teman Baru (12–31 Desember): bagikan kode atau link undanganmu dari menu Teman. Untuk tiap teman BARU yang daftar lewat kodemu, kamu dapat +5 Mutiara setelah pet-nya Lv 3 dan ia main di 2 hari berbeda. Paling banyak 10 teman berhadiah (50 Mutiara). _(pemain)_
+- Teman yang datang lewat undangan langsung dapat hadiah sambutan 150 koin + Topi Pesta Emas. Kode bisa dipakai lewat link atau diketik di menu Teman paling lambat 7 hari setelah daftar. _(pemain)_
+- Kartu "Ajak Teman Baru" di menu Teman: lihat siapa saja yang bergabung lewat undanganmu, syarat yang masih kurang (misalnya "Lv 2/3 · main 1/2 hari"), dan Mutiara yang sudah kamu dapat. Ada notifikasi saat teman bergabung dan saat hadiah masuk. _(pemain)_
+- Promo Mutiara akhir tahun: Promo 12.12 diskon 30% (12 Desember), Diskon Akhir Tahun 20% (13–31 Desember), serta Flash Malam Natal (24–25 Desember) dan Flash Malam Tahun Baru (31 Desember) diskon 30% untuk barang set premium. Barang Edisi Spesial tidak ikut diskon. _(pemain)_
+- Selama promo, Toko Mutiara menampilkan spanduk dengan sisa waktu, harga coret di tiap barang, dan lencana diskon di atas Toko Mutiara di peta. Harga paket set memakai yang lebih murah: diskon paket atau diskon promo. _(pemain)_
+
+### Perubahan
+
+- Admin: menu baru Promo Mutiara untuk menjadwalkan promo (nama, mulai & berakhir WIB, persen 1–90, cakupan semua barang / barang set / barang pilihan, Edisi ikut atau tidak) dengan pratinjau harga, menonaktifkan satu promo, atau mematikan semua promo sekaligus.
+- Admin: menu baru Ajak Teman berisi daftar undangan (teman baru ← pengundang, progres syarat, status), ringkasan Mutiara yang dibayar, pengundang teratas, ekspor CSV, dan tombol Bayar / Batalkan untuk undangan yang ditahan. Lebih dari 2 teman baru dari jaringan internet yang sama untuk satu pengundang ditahan dulu untuk diperiksa (lencana di menu).
+- Teknis: shared promo.ts (pearlPrice, setPrice, cleanPromos) & undang.ts; Pengaturan › promo dan › undang (bawaan mati/kosong; jadwal akhir tahun dipasang sekali oleh seed-promo.ts, pack_promo_2026, tidak di database uji); migrasi 034_undang.sql; GET /api/undang, /api/admin/undang; pekerja latar membayar undangan; susulan undangan sejak 12 Desember dari data pertemanan (sekali). Katalog publik kini membawa premium, promo, undang. Uji baru: undang.test.ts, e2e-undang.
+
+### Keamanan
+
+- Ajak Teman: hanya akun yang dibuat dalam masa program; pemain lama yang saling menambah teman tidak dihitung; satu pengundang per akun; batas hadiah dijaga dengan kunci per pengundang; akun yang diblokir dibatalkan otomatis; alamat IP tidak disimpan (hanya sidik jaringan ter-hash). Harga promo dihitung di server dan pembelian ditolak bila harga di layar sudah berubah.
+
 ## 0.49.0 · 2026-11-27 · Cerdas Cermat Kampung
 
 _Asah otak bersama Pak Kancil: kuis harian 10 soal, cerdas cermat bareng teman dengan lonceng, dan tantang teman menjawab soal yang sama._
@@ -29,6 +51,8 @@ _Asah otak bersama Pak Kancil: kuis harian 10 soal, cerdas cermat bareng teman d
 ### Keamanan
 
 - Kunci jawaban kuis hanya ada di server. Waktu menjawab dihitung server (toleransi jaringan graceSec), tiap soal hanya bisa dijawab sekali, dan batas koin harian dijaga dalam satu transaksi.
+
+Commit: [`59a3d1d`](https://github.com/envfri/kampung-baru/commit/59a3d1d)
 
 ## 0.48.0 · 2026-11-27 · Sahabat Edisi Natal
 

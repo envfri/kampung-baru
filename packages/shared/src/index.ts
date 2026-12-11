@@ -33,3 +33,5 @@ export * from './sahabat';
 export * from './art-sahabat';
 export * from './kuis';
 export * from './art-kuis';
+export * from './promo';
+export * from './undang';

@@ -154,6 +154,18 @@ export const NOTIFY_EVENTS: NotifyEventDef[] = [
     defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Teman baru', body: '{teman} menerima ajakan berteman. Kunjungi rumahnya, yuk!', wa: '{teman} menerima ajakan berteman dari {pet} 🎉 Kunjungi rumahnya, yuk!\n{link}' },
   },
   {
+    key: 'undang_gabung', group: 'Teman', label: 'Ajak Teman Baru: teman bergabung', kind: 'social', allowed: ALL, url: '/#friends',
+    desc: 'Pemain baru bergabung lewat kode/link undangan pemain ini selama program Ajak Teman Baru berjalan.',
+    vars: { teman: 'Nama teman baru', mutiara: 'Mutiara yang akan didapat, mis. 5', syarat: 'Syarat hadiah, mis. pet-nya Lv 3 dan main 2 hari' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Teman barumu bergabung!', body: '{teman} bergabung lewat undanganmu. Kamu dapat +{mutiara} Mutiara setelah {syarat}.', wa: '{teman} bergabung ke Kampung Bupi lewat undanganmu 🎉 Kamu dapat +{mutiara} Mutiara setelah {syarat}.\n{link}' },
+  },
+  {
+    key: 'undang_hadiah', group: 'Teman', label: 'Ajak Teman Baru: hadiah Mutiara', kind: 'social', allowed: ALL, url: '/#friends',
+    desc: 'Teman baru yang diundang pemain ini sudah memenuhi syarat; Mutiara hadiah sudah masuk.',
+    vars: { teman: 'Nama teman baru', mutiara: 'Jumlah Mutiara, mis. 5' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: '+{mutiara} Mutiara dari Ajak Teman', body: '{teman} sudah aktif bermain. Hadiah +{mutiara} Mutiara sudah masuk dompetmu. Terima kasih sudah mengajak!', wa: '{teman} sudah aktif bermain di Kampung Bupi. Hadiah +{mutiara} Mutiara sudah masuk dompet {pet} 💎\n{link}' },
+  },
+  {
     key: 'visit', group: 'Teman', label: 'Ada tamu', kind: 'social', allowed: ALL, url: '/#friends',
     desc: 'Teman mampir ke rumah (paling banyak sekali per jeda, atur jeda di Ekonomi & fitur › Waktu notifikasi otomatis).',
     vars: { teman: 'Nama teman yang mampir' },

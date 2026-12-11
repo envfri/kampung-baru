@@ -2,7 +2,7 @@
 // ajak / istirahatkan, nama, warna kerang, camilan, main, oleh-oleh, jalan di peta), dan lencana BARU Pondok Sahabat.
 // Semua aturan & batas harian di server (routes/sahabat.ts); di sini hanya tampilan & panggilan API.
 import { SAHABAT_INFO, SAHABAT_LEVELS, isSahabatSp, kunangOpen, localHM, tanggalWIB, tzOf, type SahabatSp } from '@kb/shared';
-import { G, canBuy, item, post, run, serverNow, settings, toast, fx } from './game.svelte';
+import { G, canBuy, item, mutiara, post, run, serverNow, settings, toast, fx } from './game.svelte';
 import { tzMin } from './alun.svelte';
 import { sfx } from './sfx';
 
@@ -46,7 +46,7 @@ export function howText(sp: SahabatSp) {
   switch (SAHABAT_INFO[sp].how) {
     case 'gratis': return 'Gratis! Ada anak ayam menunggu di depan pintu rumahmu.';
     case 'koin': return `Adopsi di Pondok Sahabat${it?.price_coin ? ` · ${it.price_coin} koin` : ''}.`;
-    case 'mutiara': return `Adopsi di Pondok Sahabat atau Toko Mutiara${it?.price_pearl ? ` · ${it.price_pearl} Mutiara` : ''}.`;
+    case 'mutiara': return `Adopsi di Pondok Sahabat atau Toko Mutiara${it?.price_pearl ? ` · ${mutiara(it).price} Mutiara` : ''}.`;
     case 'mancing': return 'Kadang ikut tersangkut kail di Kolam Pancing. Langka!';
     case 'pipit': return 'Pasang Tempat Minum Burung atau Sangkar Burung di Halaman. Pipit akan mampir sendiri.';
     case 'kunang': return `Muncul di halaman rumahmu pukul ${hh(k.fromHour)}–${hh(k.toHour)}. Ketuk untuk menangkapnya.`;
@@ -82,7 +82,9 @@ export async function claimKunang(name: string) {
 }
 /** adopsi lewat jalur beli toko (koin di Pondok, Mutiara di Pondok / Toko Mutiara) */
 export async function adopt(sp: SahabatSp, currency: 'coin' | 'pearl', name?: string) {
-  const r: any = await run(() => post('/api/shop/buy', { itemId: SAHABAT_INFO[sp].item, currency, name: name || undefined }));
+  const it = item(SAHABAT_INFO[sp].item);
+  const price = currency === 'pearl' && it ? mutiara(it).price : undefined;
+  const r: any = await run(() => post('/api/shop/buy', { itemId: SAHABAT_INFO[sp].item, currency, name: name || undefined, price }));
   if (r) { sfx.level(); fx('hearts'); toast(`${r.buddy.name} si ${spName(sp)} sekarang sahabatmu!`, 'good', 3200); }
   return r;
 }

@@ -3,7 +3,7 @@ import { forgetMute } from './square';
 import { checkCaturSettings } from '../lib/catur-game';
 import { forgetMediaInfo } from '../lib/site';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp } from '@kb/shared';
+import { checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp } from '@kb/shared';
 import { invalidateQuests } from '../lib/quests';
 import type { Db } from '../db/index';
 import { config } from '../config';
@@ -558,6 +558,15 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
     gp('xpCapPerDay', 0, 100000, 'Kebun: batas XP panen per hari');
     gp('plantsPerDay', 1, 100000, 'Kebun: batas tanam per hari');
     checkFishing(value.fishing);
+    // promo Mutiara & Ajak Teman Baru (daftar promo berisi objek, jadi diperiksa sendiri)
+    {
+      const cat = await getCatalog(db);
+      try { (value as any).promo.list = cleanPromos((value as any).promo.list, new Set(cat.items.map((i) => i.id))); }
+      catch (e: any) { throw bad('invalid_settings', e?.message ?? 'Daftar promo tidak valid.'); }
+      try { checkUndang((value as any).undang); } catch (e: any) { throw bad('invalid_settings', e?.message ?? 'Pengaturan Ajak Teman tidak valid.'); }
+      const wi = (value as any).undang.welcomeItem;
+      if (wi && !cat.byId.has(wi)) throw bad('invalid_settings', `Ajak Teman: barang sambutan "${wi}" tidak ada di katalog.`);
+    }
     const sq = value.square;
     if (sq.actsPerDay < 0 || sq.actsPerDay > 100) throw bad('invalid_settings', 'Jatah main alun-alun per hari harus 0–100.');
     for (const k of ['actCoins', 'actXp', 'ceria', 'rideCoins', 'rideXp', 'rideCeria', 'gelangBonus', 'fireworkCeria'] as const) if (sq[k] < 0 || sq[k] > 200) throw bad('invalid_settings', `Alun-alun › ${k} harus 0–200.`);

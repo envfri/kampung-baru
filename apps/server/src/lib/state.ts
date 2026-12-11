@@ -333,6 +333,11 @@ export function publicCatalog(cat: Catalog, s: Settings) {
       // obrolan rumah & alun-alun: frasa siap pakai & aturan ketik bebas (tanpa angka hadiah internal)
       visit: (() => { const v = (s as any).visit ?? {}; return { together: v.together, maxLive: v.maxLive, freeChat: v.freeChat, chatMax: v.chatMax, phrases: v.phrases }; })(),
       square: (() => { const q = (s as any).square ?? {}; return { enabled: q.enabled, max: q.max, freeChat: q.freeChat, chatMax: q.chatMax, phrases: q.phrases, actsPerDay: q.actsPerDay, snacksPerDay: q.snacksPerDay }; })(),
+      // paket set premium + promo diskon Mutiara (harga di layar dihitung dengan rumus yang sama dengan server)
+      premium: (() => { const k = (s as any).premium ?? {}; return { bundleDiscount: k.bundleDiscount, bonusMin: k.bonusMin }; })(),
+      promo: { on: (s as any).promo?.on !== false, list: ((s as any).promo?.list ?? []).filter((p: any) => p && !p.off && new Date(p.to).getTime() > now) },
+      // Ajak Teman Baru: aturan untuk teks bagikan & panel Teman (angka detail via GET /api/undang)
+      undang: (() => { const k = (s as any).undang ?? {}; return { on: k.on !== false, from: k.from, to: k.to, pearls: k.pearls, maxRewards: k.maxRewards, welcomeCoins: k.welcomeCoins, welcomeItem: k.welcomeItem }; })(),
       features: s.features,
     },
   };

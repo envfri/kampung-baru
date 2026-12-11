@@ -11,6 +11,7 @@ import { metInSquare } from './square';
 import { ping } from '../lib/pings';
 import { assertNotWorking, jobInfo, workingOf } from '../lib/kerja';
 import { buddyLook, restingLooks } from '../lib/sahabat';
+import { announceLink, linkUndangan, undangView } from '../lib/undang';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -65,13 +66,23 @@ export default async function socialRoutes(app: FastifyInstance, { db }: { db: D
     const s = await getSettings(db);
     const n = (await db.one<{ c: number }>(`select count(*)::int as c from friendships where user_id = $1`, [me.id]))!.c;
     if (n >= s.social.maxFriends) throw bad('max_friends', `Maksimal ${s.social.maxFriends} teman.`);
-    await db.tx(async (t) => {
+    const cat = await getCatalog(db);
+    // Ajak Teman Baru: pemain baru yang memakai kode pengundang dalam masa program dicatat (hadiah sambutan langsung)
+    const undang = await db.tx(async (t) => {
       await t.query(`insert into friendships (user_id, friend_id) values ($1,$2),($2,$1) on conflict do nothing`, [me.id, other.id]);
+      return linkUndangan(t, s, cat, me.id, other.id, req.ip);
     });
     await track(db, me.id, 'friend_added');
     void notifyEvent(db, other.id, 'friend_added', { teman: me.display_name }, { log: req.log });
+    if (undang) {
+      void announceLink(db, s, me.id, other.id, req.log);
+      return { ok: true, friend: other, undang, ...(await patch(db, me.id, ['wallet', 'inventory'])) };
+    }
     return { ok: true, friend: other };
   });
+
+  /** Ajak Teman Baru: aturan program, teman yang diundang & statusnya (sekalian membayar yang sudah memenuhi syarat) */
+  app.get('/api/undang', auth, async (req: any) => undangView(db, req.user!.id));
 
   /* ---------------- ajakan berteman (bertemu di alun-alun / rumah teman) ---------------- */
   // Kode teman = persetujuan (langsung berteman). Orang yang hanya ditemui belum memberi kodenya, jadi

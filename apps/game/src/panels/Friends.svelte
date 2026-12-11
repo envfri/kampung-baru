@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Sheet from '../components/Sheet.svelte';
-  import { petSVG, renderPhoto, ACTIVITY_SPOTS } from '@kb/shared';
+  import { petSVG, renderPhoto, ACTIVITY_SPOTS, UNDANG_STATUS_PEMAIN, undangBerjalan, tanggalWIB } from '@kb/shared';
   import PhotoPreview from '../components/PhotoPreview.svelte';
-  import { G, item, wearItems, run, toast, fail, track, goTo, serverNow } from '../lib/game.svelte';
+  import { G, item, wearItems, run, toast, fail, track, goTo, serverNow, settings } from '../lib/game.svelte';
   import { H } from '../lib/house.svelte';
   import { api } from '../lib/api';
   import { I } from '../lib/icons';
@@ -53,10 +53,29 @@
   }
   onMount(load);
 
+  // Ajak Teman Baru: +Mutiara untuk tiap teman BARU yang bergabung lewat kode/link (aturan dari server)
+  let ud = $state<any>(null);
+  async function loadUndang() { try { ud = await api.get('/api/undang'); } catch { ud = null; } }
+  onMount(loadUndang);
+  const udCfg = $derived(settings().undang ?? {});
+  const udOn = $derived(undangBerjalan(udCfg, serverNow()));
+  const welcome = $derived([udCfg.welcomeCoins ? `${udCfg.welcomeCoins} koin` : '', item(udCfg.welcomeItem)?.name ?? ''].filter(Boolean).join(' + '));
+  const udMax = $derived(Math.max(1, Number(ud?.maxRewards ?? udCfg.maxRewards ?? 10)));
+  /** tanggal terakhir program (to = tengah malam awal hari berikutnya, jadi tampilkan sehari sebelumnya) */
+  const udEnd = $derived(udCfg.to ? tanggalWIB(new Date(new Date(udCfg.to).getTime() - 60_000)) : '');
+  const udSyarat = $derived(ud ? [ud.minLevel > 1 ? `pet-nya Lv ${ud.minLevel}` : '', ud.minDays > 1 ? `ia main ${ud.minDays} hari berbeda` : ''].filter(Boolean).join(' dan ') : '');
+  const UD_CLS: Record<string, string> = { menunggu: 'wait', ditahan: 'wait', dibayar: 'good', penuh: 'off', kedaluwarsa: 'off', batal: 'off' };
+
   async function add(e: Event) {
     e.preventDefault();
     const r: any = await run(() => api.post('/api/friends', { code }));
-    if (r) { code = ''; sfx.pop(); toast(`Sekarang berteman dengan ${r.friend.display_name}`, 'good'); G.me.friendsCount++; load(); if (G.me.friendsCount === 1) setTimeout(() => maybeNudge('friend'), 1200); }
+    if (r) {
+      code = ''; sfx.pop(); G.me.friendsCount++; load();
+      // teman baru yang memakai kode pengundang: hadiah sambutan langsung masuk (koin + topi)
+      if (r.undang) { sfx.level(); toast(`Berteman dengan ${r.friend.display_name}! Hadiah sambutan: ${[r.undang.coins ? `+${r.undang.coins} koin` : '', r.undang.item ? item(r.undang.item)?.name ?? '' : ''].filter(Boolean).join(' & ')}.`, 'good', 4200); loadUndang(); }
+      else toast(`Sekarang berteman dengan ${r.friend.display_name}`, 'good');
+      if (G.me.friendsCount === 1) setTimeout(() => maybeNudge('friend'), 1200);
+    }
   }
   async function visit(f: any) {
     try {
@@ -67,7 +86,7 @@
       sfx.tap();
     } catch (e) { fail(e); }
   }
-  const inviteText = $derived(`Main BUPI bareng aku! Kode temanku ${myCode}. ${link}`);
+  const inviteText = $derived(udOn && welcome ? `Main BUPI bareng aku! Daftar pakai kode temanku ${myCode}, kamu langsung dapat ${welcome}. ${link}` : `Main BUPI bareng aku! Kode temanku ${myCode}. ${link}`);
   // Di HP pakai menu bagikan bawaan. Link ditaruh di dalam teks (bukan field url terpisah) karena beberapa
   // aplikasi/OS hanya menyalin salah satunya; di desktop langsung salin teks + link lengkap.
   const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -108,6 +127,44 @@
     <input class="input" placeholder="Kode teman, mis. KB-7Q4M2X" bind:value={code} maxlength="12" autocapitalize="characters" aria-label="Kode teman" />
     <button class="btn hot" disabled={G.busy || code.trim().length < 6}>Tambah</button>
   </form>
+
+  {#if ud && (ud.berjalan || ud.list.length || ud.diundangOleh)}
+    <section class="undang" aria-labelledby="ud-h">
+      <div class="udh">
+        <span class="udic" aria-hidden="true">{@html I.gift}</span>
+        <h3 id="ud-h">Ajak Teman Baru</h3>
+        {#if ud.berjalan && udEnd}<span class="udend">s.d. {udEnd}</span>{:else if !ud.berjalan}<span class="udend">Sudah selesai</span>{/if}
+      </div>
+      {#if ud.berjalan}
+        <p class="udrule">Tiap teman <b>baru</b> yang daftar lewat kode atau link di atas: <b>+{ud.pearls} Mutiara</b> untukmu setelah {udSyarat || 'ia mulai bermain'}.{#if welcome}{' '}Temanmu langsung dapat {welcome}.{/if}</p>
+      {/if}
+      <div class="udbar" role="img" aria-label="Hadiah {ud.paid} dari {udMax} teman">
+        <span style="width:{Math.min(100, (ud.paid / udMax) * 100)}%"></span>
+      </div>
+      <p class="udsum"><b>{ud.paid}/{udMax}</b> teman berhadiah · <b>+{ud.earned}</b> Mutiara didapat</p>
+      {#if ud.list.length}
+        <ul class="udlist">
+          {#each ud.list as x (x.id)}
+            <li>
+              <span class="ava sm">{@html petSVG({ color: x.pet?.color ?? '#F2EEE3', ear: x.pet?.ear ?? 'tunas', pattern: x.pet?.pattern, eyes: x.pet?.eyes, tail: x.pet?.tail })}</span>
+              <div class="info">
+                <b>{x.name}</b>
+                {#if x.status === 'menunggu'}<span>{x.syarat}{#if x.until}{' '}· sampai {tanggalWIB(x.until)}{/if}</span>
+                {:else if x.status === 'dibayar'}<span>+{x.pearls} Mutiara sudah masuk</span>
+                {:else if x.status === 'ditahan'}<span>Hadiah sedang dicek tim BUPI</span>{/if}
+              </div>
+              <span class="udst {UD_CLS[x.status] ?? ''}">{UNDANG_STATUS_PEMAIN[x.status as 'menunggu'] ?? x.status}</span>
+            </li>
+          {/each}
+        </ul>
+      {:else if ud.berjalan}
+        <p class="udnote">Belum ada teman baru. Kirim link lewat WhatsApp, lalu bantu temanmu sampai pet-nya Lv {ud.minLevel}.</p>
+      {/if}
+      {#if ud.diundangOleh}<p class="udnote">Kamu bergabung lewat undangan <b>{ud.diundangOleh}</b>. Main terus supaya ia ikut dapat hadiah!</p>
+      {:else if ud.bisaPakaiKode}<p class="udnote">Baru bergabung? Masukkan kode teman yang mengajakmu di kotak atas{welcome ? `, kamu dapat ${welcome}` : ''}.</p>{/if}
+      {#if ud.berjalan}<p class="udfine">Hanya akun baru yang memakai kode paling lambat {ud.linkDays} hari setelah daftar. Teman lama yang saling tambah tidak dihitung. Maksimal {udMax} teman berhadiah.</p>{/if}
+    </section>
+  {/if}
 
   {#if asks.length}
     <section class="asks" aria-labelledby="asks-h">
@@ -240,6 +297,28 @@
 </Sheet>
 
 <style>
+  .undang { margin-top: 12px; padding: 12px; border-radius: 14px; border: 2px solid var(--ink); background: linear-gradient(160deg, #FFF6DE, #FFE9E0); }
+  .udh { display: flex; align-items: center; gap: 8px; }
+  .udh h3 { margin: 0; font-size: 17px; flex: 1; }
+  .udic { width: 26px; height: 26px; display: grid; place-items: center; color: #C8372D; }
+  .udic :global(svg) { width: 24px; height: 24px; }
+  .udend { font-size: 12px; font-weight: 800; background: #fff; border: 1.5px solid var(--ink); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .udrule { margin: 6px 0 8px; font-size: 14px; line-height: 1.4; }
+  .udbar { height: 10px; border-radius: 999px; background: #fff; border: 1.5px solid var(--ink); overflow: hidden; }
+  .udbar span { display: block; height: 100%; background: #3FA06A; border-radius: 999px; transition: width 0.4s; }
+  .udsum { margin: 4px 0 0; font-size: 13px; }
+  .udlist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .udlist li { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 6px 8px; border: 1.5px solid #E7D9BF; }
+  .udlist .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .udlist .info b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .udlist .info span { font-size: 12px; color: var(--muted, #6B5B45); }
+  .ava.sm { width: 34px; height: 34px; flex: none; }
+  .ava.sm :global(svg) { width: 100%; height: 100%; }
+  .udst { flex: none; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: #FFF1C9; color: #6B4A00; border: 1.5px solid #E0B341; }
+  .udst.good { background: #DDF3E4; color: #1E6B3E; border-color: #3FA06A; }
+  .udst.off { background: #EFEBE4; color: #6B6257; border-color: #C9BFB0; }
+  .udnote { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
+  .udfine { margin: 8px 0 0; font-size: 11.5px; color: var(--muted, #6B5B45); line-height: 1.35; }
   .mycode { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--soft); border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; }
   .mycode div:first-child { display: flex; flex-direction: column; }
   .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }

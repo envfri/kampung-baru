@@ -37,7 +37,7 @@ async function open(opts, tag) {
   return { ctx, p };
 }
 const PAGES = ['dashboard', 'items', 'events', 'quests', 'kuis', 'activities', 'locations', 'settings', 'media', 'notifcenter', 'broadcasts', 'email', 'whatsapp', 'announcements',
-  'players', 'moderation', 'payments', 'packages', 'launch', 'server', 'audit', 'site', 'integrations', 'versions', 'admins', 'account'];
+  'players', 'moderation', 'payments', 'packages', 'promo', 'undang', 'launch', 'server', 'audit', 'site', 'integrations', 'versions', 'admins', 'account'];
 
 const D = await open({ viewport: { width: 1440, height: 900 } }, 'desktop');
 for (const k of PAGES) {

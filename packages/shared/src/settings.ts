@@ -2,6 +2,7 @@
 // tanpa deploy ulang. Server menggabungkan nilai di database di atas default ini.
 import { KERJA_STORIES } from './kerja';
 import { SAHABAT_GIFTS } from './sahabat';
+import type { Promo } from './promo';
 
 export const DEFAULT_SETTINGS = {
   economy: {
@@ -241,6 +242,35 @@ export const DEFAULT_SETTINGS = {
     bundleDiscount: 20,
     bonusMin: 3,
   },
+  /** promo diskon barang Mutiara (jadwal; diatur di halaman admin Promo Mutiara). Jadwal akhir tahun 2026 dipasang
+   *  sekali oleh paket program (apps/server/src/db/seed-promo.ts), bukan di sini, supaya harga bawaan tidak berubah menurut tanggal. */
+  promo: {
+    on: true,
+    list: [] as Promo[],
+  },
+  /** Ajak Teman Baru: Mutiara untuk pengundang setiap teman baru yang bergabung lewat kode/link undangan */
+  undang: {
+    /** dinyalakan sekali oleh paket program akhir tahun (seed-promo.ts); bawaan mati */
+    on: false,
+    /** akun teman baru dibuat & kode dipakai dalam rentang ini (to = tidak termasuk) */
+    from: '2026-12-12T00:00:00+07:00',
+    to: '2027-01-01T00:00:00+07:00',
+    pearls: 5,
+    /** batas teman yang dihadiahi per pengundang */
+    maxRewards: 10,
+    /** syarat teman baru dianggap aktif: level pet & jumlah hari main (hari WIB berbeda) */
+    minLevel: 3,
+    minDays: 2,
+    /** kode harus dipakai paling lambat sekian hari setelah akun teman baru dibuat */
+    linkDays: 7,
+    /** batas waktu memenuhi syarat sejak kode dipakai (lewat = kedaluwarsa tanpa hadiah) */
+    qualifyDays: 14,
+    /** hadiah selamat datang untuk teman baru (tanpa Mutiara) */
+    welcomeCoins: 150,
+    welcomeItem: 'topi-tahunbaru',
+    /** teman baru dari jaringan internet yang sama per pengundang; selebihnya ditahan untuk diperiksa admin */
+    sameNetworkMax: 2,
+  },
   square: {
     enabled: true,
     max: 20,
@@ -375,6 +405,8 @@ export const SETTINGS_HELP: Record<keyof Settings, string> = {
   fishing: 'Kolam Pancing: jatah lempar per hari (semua jarak), energi per jarak (dekat/sedang/jauh), lama tunggu sambaran per jarak (ms), pengali peluang per tingkat ikan menurut jarak (tierMult; temuan memakai pengali dekat/jauh di item), ngicip maks & jedanya, jendela tekan TARIK per tingkat (ms), lama tarik-ulur minimal per tingkat (ms; server menolak tangkapan yang lebih cepat), XP per tingkat. Peti harta: koin per pita & peluangnya (%), peluang bonus Mutiara (%) dan jumlahnya; pearlDailyCap = batas Mutiara dari kolam per hari (peti + Ikan Dewa). Botol pesan: koin & pesan acak (petunjuk ikan rahasia diatur di item ikan rahasia › petunjuk). release = berkah untuk ikan yang dilepas (Ikan Dewa). Bobot, tingkat, waktu & jarak tiap ikan diatur di Item & harga.',
   garden: 'Kebun. levels = tingkat kebun: jumlah petak (kelipatan 3, maks 18, makin banyak tiap tingkat), harga perluasan dalam koin, dan level pet minimal; tingkat 1 gratis. Benda & kegunaan tiap tingkat tetap: Lv2 orang-orangan sawah (scarecrowPct = peluang hasil panen +1), Lv3 gentong (Siram semua), Lv4 gubuk (Tanam semua), Lv5 tanah subur (fertileSoilPct = tumbuh lebih cepat). waterPct = siram (gratis, sekali per tanam) memotong sisa waktu sebesar persen ini dari lama tumbuh; fertilizerPct = pupuk (item, sekali per tanam). harvestXp = XP panen untuk bibit yang tidak punya XP sendiri; xpCapPerDay = batas XP panen per hari (0 = tanpa batas); plantsPerDay = batas tanam per pemain per hari.',
   room: 'Ukuran kamar awal (petak) dan batas jumlah barang terpasang per ruangan.',
+  promo: 'Promo diskon barang Mutiara. on = nyalakan/matikan semua promo. list = jadwal promo (atur lewat halaman Promo Mutiara): nama, mulai & berakhir, diskon %, cakupan (semua barang Mutiara / barang set premium / barang pilihan). Barang Edisi Spesial/Edisi Natal tidak ikut didiskon kecuali promo diberi tanda edisi. Bila beberapa promo berjalan bersamaan, dipakai diskon terbesar. Paket set: diskon paket dan diskon promo tidak ditumpuk; pemain otomatis mendapat harga yang lebih murah.',
+  undang: 'Ajak Teman Baru: pengundang dapat pearls Mutiara untuk setiap teman BARU (akun dibuat antara from dan to) yang memakai kode/link undangannya paling lambat linkDays hari setelah daftar. Hadiah dibayar otomatis setelah pet teman baru mencapai minLevel dan ia main di minDays hari berbeda, paling lambat qualifyDays hari sejak kode dipakai (lewat = kedaluwarsa). Paling banyak maxRewards teman dihadiahi per pengundang. Teman baru langsung dapat welcomeCoins koin + barang welcomeItem (tanpa Mutiara). Lebih dari sameNetworkMax teman baru dari jaringan internet yang sama untuk satu pengundang ditahan dulu untuk diperiksa admin (menu Ajak Teman). Pemain lama yang saling menambah teman tidak dihitung.',
   premium: 'Set item premium (Mutiara): bundleDiscount = diskon paket set dalam persen (dari jumlah harga item set yang belum dimiliki pemain); bonusMin = jumlah item berbeda dari set yang sama dalam satu ruangan untuk memunculkan efek suasana (hanya tampilan). Harga per item diatur di Item & harga.',
   square: 'Alun-alun: tempat berkumpul semua pemain (bukan hanya teman). enabled = buka/tutup; max = orang per alun-alun (penuh → otomatis Alun-alun 2, 3, ...); freeChat = boleh mengetik bebas (disaring kata terlarang, tautan & nomor ditolak; matikan supaya hanya frasa siap pakai), chatMax = panjang pesan, phrases = frasa siap pakai; dailyCoins = koin kunjungan pertama tiap hari; actsPerDay = jatah main berhadiah per hari (aksi singkat & wahana panjang bersama); actCoins/actXp/ceria = hadiah aksi singkat (nonton, komidi putar, ayunan, berteduh, duduk, joget, lempar gelang, layar tancap); rideCoins/rideXp/rideCeria = hadiah wahana panjang setelah selesai (bianglala, kereta kelinci, ikut arak-arakan); gelangBonus = koin tambahan lempar gelang 3 dari 3 (sekali sehari); fireworkCeria = ceria saat kembang api 20.00 & 21.00 (sekali sehari, tanpa koin). lomba = Lomba Mancing di Kolam Pemancingan Bareng (tiap 20 menit, 3 menit; mancing santai di luar lomba memakai jatah Kolam Pancing): castsPerDay = jatah lempar lomba per hari (terpisah), entryEnergi = energi sekali per lomba, prizes/prizeXp = hadiah juara 1–3 (butuh paling tidak 2 peserta; skor = total berat ikan), joinCoins/joinXp = hadiah peserta lain yang dapat ikan, perDay = lomba berhadiah per hari. Ikan lomba dicatat di Buku Ikan lalu dilepas (tidak masuk Tas). ramai = bonus Ramai-ramai untuk mancing santai di kolam alun-alun: bila paling tidak `anglers` pemancing duduk di dermaga (termasuk dirinya), waktu tunggu ikan dipotong menjadi waitPct % dan tiap tangkapan dapat +xp XP (tanpa koin tambahan). Lewat jatah: tetap boleh main tanpa hadiah; snacksPerDay = jajan per hari (harga & efek jajanan tetap). Obrolan tercatat di Moderasi; 3 laporan dari pemain berbeda dalam 1 jam membisukan obrolan pemain itu 30 menit.',
   visit: 'Kunjungan bareng: pet ikut berkunjung & bermain dengan pet teman. together = aktifkan; maxLive = tamu yang tampil bersamaan di satu rumah (semua ruangan, selain tuan rumah); actsPerFriend = interaksi berhadiah per teman per hari (coins & xp untuk tamu, ceria untuk pet tamu, hostCeria untuk pet tuan rumah); freeChat = boleh mengetik bebas (disaring daftar kata terlarang, tautan & nomor ditolak), chatMax = panjang pesan, phrases = frasa siap pakai (satu baris satu frasa); coopPerDay/coopCoins/coopXp = hadiah Masak bareng, Lempar bola, Congklak & Catur (menang penuh, kalah 40%, seri 60%) & Ular Tangga Kampung (peringkat 100/60/40/20%; pemain yang bertahan dapat hadiah bila permainan selesai normal atau ia sudah melempar paling tidak 6 kali); photoPerDay = foto bareng per hari. facility = Fasilitas rumah teman: tamu memakai perabot, jendela & lukisan di rumah teman seperti di rumah sendiri (efek, XP, koin & hadiah untuk pet tamu; cooldown & batas harian aktivitas sama dengan di rumah; satu pet per perabot untuk tidur/duduk/berendam/gowes; tidur sampai segar, mandi gosok & nampan makan tetap di rumah sendiri). Butuh together aktif & tuan rumah mengizinkan (Pengaturan › Teman boleh memakai perabot di rumahku). on = aktifkan; hostCoins = tip koin untuk tuan rumah per pemakaian (0–100), hostMaxPerDay = batas tip per tuan rumah per hari (0–1000).',

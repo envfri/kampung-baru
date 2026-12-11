@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import Sheet from '../components/Sheet.svelte';
   import { SAHABAT_INFO, SAHABAT_SPECIES, SAHABAT_BIASA, SAHABAT_NAME_MAX, SAHABAT_CAMILAN, UMANG_COLORS, EDISI_NATAL, albumSections, buddyIcon, itemIcon, levelSub, sisaWaktu, type SahabatSp } from '@kb/shared';
-  import { G, canBuy, fmt, item, owned, post, run, serverNow, toast } from '../lib/game.svelte';
+  import { G, canBuy, fmt, item, mutiara, owned, post, run, serverNow, toast } from '../lib/game.svelte';
   import { SB, activeBuddy, adopt, claimAyam, claimKunang, claimPipit, edisiOnSale, edisiUntil, feed, howText, markPondokSeen, myBuddies, play, rename, sahabatOn, setActive, setShell, spName, takeGift, type Buddy } from '../lib/sahabat.svelte';
   import { COIN, PEARL } from '../lib/icons';
   import { sfx } from '../lib/sfx';
@@ -170,7 +170,7 @@
       {#if natalSale.length}
         <div class="natban" role="note">
           <b>✦ {EDISI_NATAL.name}</b>
-          <p>{natalSale.map((sp) => spName(sp)).join(' & ')}: sahabat besar musim dingin, {item(SAHABAT_INFO[natalSale[0]].item)?.price_pearl ?? 25} Mutiara. Dijual terbatas{edisiUntil(natalSale[0]) ? ` sampai ${edisiUntil(natalSale[0])}` : ''}; yang sudah diadopsi menemanimu selamanya.</p>
+          <p>{natalSale.map((sp) => spName(sp)).join(' & ')}: sahabat besar musim dingin, {mutiara(item(SAHABAT_INFO[natalSale[0]].item)).price || 25} Mutiara. Dijual terbatas{edisiUntil(natalSale[0]) ? ` sampai ${edisiUntil(natalSale[0])}` : ''}; yang sudah diadopsi menemanimu selamanya.</p>
         </div>
       {/if}
       <div class="grid">
@@ -187,7 +187,7 @@
             {#if has(sp)}<button class="btn sm" onclick={() => (tab = 'saya')}>Lihat</button>
             {:else}
               {#if it.price_coin > 0}<button class="btn sm" class:hot={confirm === sp + 'coin'} disabled={G.busy || !sahabatOn() || G.me.wallet.coin < it.price_coin} onclick={() => adoptSp(sp, 'coin')}>{#if confirm === sp + 'coin'}Yakin?{:else}{@html COIN}{fmt(it.price_coin)}{/if}</button>{/if}
-              {#if it.price_pearl > 0}<button class="btn sm" class:hot={confirm === sp + 'pearl'} disabled={G.busy || !sahabatOn() || G.me.wallet.pearl < it.price_pearl} onclick={() => adoptSp(sp, 'pearl')}>{#if confirm === sp + 'pearl'}Yakin?{:else}{@html PEARL}{fmt(it.price_pearl)}{/if}</button>{/if}
+              {#if it.price_pearl > 0}{@const pp = mutiara(it)}<button class="btn sm" class:hot={confirm === sp + 'pearl'} disabled={G.busy || !sahabatOn() || G.me.wallet.pearl < pp.price} onclick={() => adoptSp(sp, 'pearl')}>{#if confirm === sp + 'pearl'}Yakin?{:else}{@html PEARL}{fmt(pp.price)}{#if pp.promo}<s class="was">{fmt(pp.base)}</s>{/if}{/if}</button>{/if}
             {/if}
           </div>
         {/each}
@@ -293,6 +293,7 @@
   .card.natal .ic { background: radial-gradient(120% 90% at 50% 30%, #FFFFFF 0%, #E3F1F8 62%, #CFE4F0 100%); }
   .card .ribbon { position: absolute; top: -9px; left: -6px; z-index: 1; background: #1F5A3D; color: #FFE27A; border: 2px solid var(--ink); border-radius: 10px; font-size: 10.5px; font-weight: 800; padding: 0 6px; line-height: 16px; white-space: nowrap; }
   .cd { font-size: 12px; font-weight: 800; color: #8E2A1E; background: #FFE9D6; border: 1.5px solid #E0583F; border-radius: 999px; padding: 0 8px; }
+  .was { margin-left: 4px; font-weight: 700; opacity: 0.7; font-size: 0.85em; }
   .ednat { font-style: normal; font-weight: 800; font-size: 11.5px; color: #1F5A3D; white-space: nowrap; }
   .alnat { display: flex; flex-direction: column; gap: 6px; border: 2.5px solid var(--ink); border-radius: 16px; padding: 8px; background: linear-gradient(180deg, #E4F2E9, #F6FBF7); }
   .alnat h3 { margin: 0; font-size: 15px; font-weight: 800; color: #1F5A3D; }

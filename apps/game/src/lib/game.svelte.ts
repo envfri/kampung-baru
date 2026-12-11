@@ -1,6 +1,6 @@
 // State global game (Svelte 5 runes). Semua angka penting berasal dari server;
 // client hanya menghitung ulang tampilan kebutuhan pet di antara respons.
-import { applyNeedDelta, canRotate, decayNeeds, houseLayout, needsWithSleep, occupied, petLookState, planProblem, rotatePlaced, type ItemLike, type Needs } from '@kb/shared';
+import { activePromos, applyNeedDelta, canRotate, decayNeeds, houseLayout, needsWithSleep, nextPromo, occupied, pearlPrice, petLookState, planProblem, promosOf, rotatePlaced, type ItemLike, type Needs } from '@kb/shared';
 import { api, ApiError, rid } from './api';
 import { sfx } from './sfx';
 
@@ -209,6 +209,12 @@ export function canBuy(it: CatalogItem, now = serverNow()) {
   }
   return it.price_coin > 0 || it.price_pearl > 0;
 }
+
+/** Harga Mutiara barang saat ini (setelah promo diskon bila ada): sama persis dengan yang dipotong server. */
+export const mutiara = (it: { id: string; price_pearl: number; data?: any } | null | undefined) => pearlPrice(it, promosOf(settings()), serverNow());
+/** Promo diskon Mutiara yang sedang berjalan (persen terbesar dulu) dan yang berikutnya. */
+export const promoNow = () => activePromos(promosOf(settings()), serverNow()).sort((a, b) => b.pct - a.pct);
+export const promoNext = () => nextPromo(promosOf(settings()), serverNow());
 
 export const owned = (id: string) => (G.me?.inventory?.[id] ?? 0) as number;
 /** Dimiliki dalam bentuk apa pun: di tas, terpasang di ruangan, atau dipakai sebagai dinding/lantai. */

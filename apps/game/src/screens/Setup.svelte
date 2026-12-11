@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PET_COLORS, PET_PARTS, petSVG } from '@kb/shared';
   const EARS = PET_PARTS.ear.filter((p) => p[2] <= 1);
-  import { G, setState, toast, fail, track } from '../lib/game.svelte';
+  import { G, setState, toast, fail, track, merge, item } from '../lib/game.svelte';
   import { api, ApiError } from '../lib/api';
   import { sfx } from '../lib/sfx';
 
@@ -37,7 +37,14 @@
       const inv = localStorage.getItem('kb-invite');
       if (inv) {
         localStorage.removeItem('kb-invite');
-        api.post('/api/friends', { code: inv }).then((f) => toast(`Kamu sekarang berteman dengan ${f.friend.display_name}.`, 'good')).catch(() => {});
+        api.post('/api/friends', { code: inv }).then((f) => {
+          merge(f);
+          if (G.me) G.me.friendsCount = (G.me.friendsCount ?? 0) + 1;
+          // Ajak Teman Baru: hadiah sambutan untuk teman baru yang datang lewat link undangan
+          const gift = f.undang ? [f.undang.coins ? `+${f.undang.coins} koin` : '', f.undang.item ? item(f.undang.item)?.name ?? '' : ''].filter(Boolean).join(' & ') : '';
+          if (gift) { sfx.coin(); toast(`Kamu sekarang berteman dengan ${f.friend.display_name}. Hadiah sambutan: ${gift}!`, 'good', 5000); }
+          else toast(`Kamu sekarang berteman dengan ${f.friend.display_name}.`, 'good');
+        }).catch(() => {});
       }
     } catch (e) { fail(e); } finally { busy = false; }
   }

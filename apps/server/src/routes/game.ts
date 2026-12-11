@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { SAHABAT_BELI, SAHABAT_BY_ITEM, SAHABAT_INFO, SAHABAT_NAME_MAX, UMANG_DEFAULT, edisiLabel, isEdisi, tanggalWIB, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, activityMessage, addXp, GAMES, applyNeedDelta, bundlePrice, fits, NEED_KEYS, rotOf, PET_COLORS, PET_PARTS, PREMIUM_SET_BY_KEY, partLevel, planProblem, type Needs } from '@kb/shared';
+import { SAHABAT_BELI, SAHABAT_BY_ITEM, SAHABAT_INFO, SAHABAT_NAME_MAX, UMANG_DEFAULT, edisiLabel, isEdisi, tanggalWIB, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, activityMessage, addXp, GAMES, applyNeedDelta, fits, NEED_KEYS, rotOf, PET_COLORS, PET_PARTS, PREMIUM_SET_BY_KEY, partLevel, planProblem, pearlPrice, promosOf, setPrice, type Needs } from '@kb/shared';
 
 const PART_LABEL = { ear: 'Telinga', pattern: 'Motif', eyes: 'Mata', tail: 'Ekor' } as const;
 /** Validasi bagian tubuh pet: harus dikenal dan sudah terbuka di level pet sekarang. */
@@ -440,8 +440,14 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
       }
       throw bad('not_for_sale', 'Barang ini sedang tidak dijual.');
     }
-    const price = currency === 'coin' ? item!.price_coin : item!.price_pearl;
+    // harga Mutiara setelah promo (Pengaturan › promo); sama dengan yang ditampilkan game
+    const pp = currency === 'pearl' ? pearlPrice(item, promosOf(await getSettings(db))) : null;
+    const price = currency === 'coin' ? item!.price_coin : pp!.price;
     if (!price) throw bad('wrong_currency', currency === 'coin' ? 'Barang ini dibeli dengan Mutiara.' : 'Barang ini dibeli dengan koin.');
+    // harga berubah sejak dilihat (mis. promo baru mulai / berakhir): minta konfirmasi ulang
+    const expect = req.body?.price === undefined || req.body?.price === null ? NaN : Number(req.body.price);
+    if (Number.isFinite(expect) && expect !== price) throw bad('price_changed', `Harga ${item!.name} sekarang ${price} ${currency === 'coin' ? 'koin' : 'Mutiara'}. Cek lagi, lalu beli.`, { price });
+    const promoTag = pp?.promo ? { promo: pp.promo.id, base: pp.base } : {};
     // bibit kebun yang terkunci level pet (data.minLevel)
     const minLv = item!.kind === 'seed' ? Number(item!.data?.minLevel) || 1 : 1;
     if (minLv > 1 && ((await db.one<{ level: number }>(`select level from pets where user_id = $1`, [u.id]))?.level ?? 1) < minLv) throw bad('locked', `${item!.name} terbuka di Lv ${minLv}.`);
@@ -459,7 +465,7 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
         if (await t.one(`select 1 from pet_buddies where user_id = $1 and species = $2`, [u.id, sp])) throw bad('owned', `Kamu sudah punya ${item!.name}.`);
         await credit(t, u.id, currency, -price, 'buy', `${itemId}x1`);
         const b = await grantBuddy(t, u.id, sp, name, 'beli', sp === 'umang' ? UMANG_DEFAULT : null);
-        await track(t, u.id, 'purchase', { itemId, kind: 'sahabat', currency, total: price });
+        await track(t, u.id, 'purchase', { itemId, kind: 'sahabat', currency, total: price, ...promoTag });
         return { ok: true, buddy: buddyView(b, (s as any).sahabat), sahabat: await sahabatState(t, u.id, s), ...(await patch(t, u.id, ['wallet'])) };
       });
     }
@@ -480,7 +486,7 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
         // (ruangan hanya bisa dibeli sekali; requestId yang sama mengembalikan hasil pertama)
         const bonus = roomBonus(cat, item!);
         for (const id of bonus) await addItem(t, u.id, id, 1);
-        await track(t, u.id, 'purchase', { itemId, kind: 'room', currency, total: price, ...(bonus.length ? { bonus } : {}) });
+        await track(t, u.id, 'purchase', { itemId, kind: 'room', currency, total: price, ...promoTag, ...(bonus.length ? { bonus } : {}) });
         forgetHouseRooms(u.id);
         return { ok: true, roomId: room.id, bonus, ...(await patch(t, u.id, bonus.length ? ['wallet', 'room', 'inventory'] : ['wallet', 'room'])) };
       });
@@ -488,7 +494,7 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
     return once(db, u.id, reqId(req.body?.requestId), async (t) => {
       await credit(t, u.id, currency, -price * qty, 'buy', `${itemId}x${qty}`);
       await addItem(t, u.id, itemId, qty);
-      await track(t, u.id, 'purchase', { itemId, kind: item!.kind, currency, total: price * qty });
+      await track(t, u.id, 'purchase', { itemId, kind: item!.kind, currency, total: price * qty, ...promoTag });
       return { ok: true, ...(await patch(t, u.id, ['wallet', 'inventory'])) };
     });
   });
@@ -510,12 +516,14 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
       const own = await ownedOf(t, u.id, items.map((i) => i.id));
       const missing = items.filter((i) => !own.has(i.id));
       if (!missing.length) throw bad('owned', 'Kamu sudah punya semua item di set ini.');
-      const { price } = bundlePrice(missing.map((i) => i.price_pearl), Number((s as any).premium?.bundleDiscount ?? 20));
+      // diskon paket & promo tidak ditumpuk: pemain mendapat yang lebih murah
+      const sp = setPrice(missing, Number((s as any).premium?.bundleDiscount ?? 20), promosOf(s));
+      const price = sp.price;
       // harga berubah sejak dilihat (mis. item lain baru dibeli): minta konfirmasi ulang
       if (Number.isFinite(expect) && expect !== price) throw bad('price_changed', `Harga paket sekarang ${price} Mutiara. Coba lagi.`);
       await credit(t, u.id, 'pearl', -price, 'buy', `set:${set.key}`);
       for (const it of missing) await addItem(t, u.id, it.id, 1);
-      await track(t, u.id, 'purchase', { bundle: set.key, items: missing.map((i) => i.id), currency: 'pearl', total: price });
+      await track(t, u.id, 'purchase', { bundle: set.key, items: missing.map((i) => i.id), currency: 'pearl', total: price, via: sp.via });
       return { ok: true, items: missing.map((i) => i.id), price, ...(await patch(t, u.id, ['wallet', 'inventory'])) };
     });
   });
@@ -530,13 +538,14 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
     if (!Array.isArray(raw) || raw.length < 1 || raw.length > WEAR_SLOTS.length * 2) throw bad('invalid', 'Pilih barang yang mau dibeli.');
     const ids = raw.map((x: unknown) => str(x, 'Item', { max: 64 })!);
     if (new Set(ids).size !== ids.length) throw bad('invalid', 'Ada barang yang dobel.');
-    const cat = await getCatalog(db);
+    const [cat, st] = await Promise.all([getCatalog(db), getSettings(db)]);
+    const promos = promosOf(st);
     const total = { coin: 0, pearl: 0 };
     const lines = ids.map((id: string) => {
       const it = cat.byId.get(id);
       if (!purchasable(cat, it) || it!.kind !== 'wear') throw bad('not_for_sale', `${it?.name ?? 'Barang ini'} sedang tidak dijual.`);
       const currency: 'coin' | 'pearl' = it!.price_coin > 0 ? 'coin' : 'pearl';
-      const price = currency === 'coin' ? it!.price_coin : it!.price_pearl;
+      const price = currency === 'coin' ? it!.price_coin : pearlPrice(it, promos).price;
       total[currency] += price;
       return { it: it!, currency, price };
     });
