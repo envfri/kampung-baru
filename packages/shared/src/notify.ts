@@ -208,6 +208,12 @@ export const NOTIFY_EVENTS: NotifyEventDef[] = [
     defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Kamu dapat hadiah', body: '{teman} mengirim hadiah{pesan}. Buka di menu Teman.', wa: '{teman} mengirim hadiah untuk {pet}{pesan} 🎁\n{link}' },
   },
   {
+    key: 'kado', group: 'Teman', label: 'Dapat kado di bawah pohon (Natal)', kind: 'social', allowed: ALL, url: '/',
+    desc: 'Teman menaruh kado di bawah pohon rumahmu (Kado di Bawah Pohon, event Natal).',
+    vars: { teman: 'Nama pengirim', buka: 'Kapan kado boleh dibuka, mis. 25 Des, 06.00' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Ada kado di bawah pohonmu!', body: '{teman} menaruh kado di bawah pohon rumahmu. Boleh dibuka mulai {buka} WIB.', wa: '{teman} menaruh kado di bawah pohon rumah {pet}. Boleh dibuka mulai {buka} WIB.\n{link}' },
+  },
+  {
     key: 'push_test', group: 'Akun', label: 'Notifikasi uji (pemain)', kind: 'system', allowed: ['inbox', 'push'], url: '/',
     desc: 'Saat pemain menekan "Kirim notifikasi uji" di Pengaturan.',
     vars: {},

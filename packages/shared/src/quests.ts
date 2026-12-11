@@ -46,6 +46,10 @@ export const QUEST_EVENTS: Record<string, { label: string; filters: string }> = 
   kuis_harian: { label: 'Selesaikan Kuis Harian (Cerdas Cermat Kampung)', filters: '' },
   kuis_benar: { label: 'Jawab benar satu soal kuis (Kuis Harian, Tantang Teman, Cerdas Cermat Bareng)', filters: 'cat: budaya | makanan | geografi | alam | sains | bahasa | matematika | sejarah · mode: harian | tantang | bareng' },
   kuis_juara: { label: 'Juara 1 Cerdas Cermat Bareng', filters: '' },
+  bareng_finish: { label: 'Selesaikan permainan Main Bareng (rumah teman & alun-alun)', filters: 'game: nama permainan, mis. karung | catur | ludo | kuis' },
+  kado_taruh: { label: 'Taruh kado di bawah pohon rumah teman (event Natal)', filters: '' },
+  kalender_buka: { label: 'Buka kotak Kalender Kado', filters: 'box: nomor kotak 1–12' },
+  saksi_kembangapi: { label: 'Hadir di alun-alun saat pergantian tahun (Hitung Mundur)', filters: 'year: tahun yang disambut, mis. 2027' },
 };
 
 export const QUEST_LINKS: [string, string][] = [

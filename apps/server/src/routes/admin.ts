@@ -3,7 +3,7 @@ import { forgetMute } from './square';
 import { checkCaturSettings } from '../lib/catur-game';
 import { forgetMediaInfo } from '../lib/site';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp } from '@kb/shared';
+import { checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
 import { invalidateQuests } from '../lib/quests';
 import type { Db } from '../db/index';
 import { config } from '../config';
@@ -588,6 +588,12 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
     checkKerja(value.kerja, (msg) => { throw bad('invalid_settings', msg); }, (id) => !!catK.byId.get(id));
     checkSahabat(value.sahabat, (msg) => { throw bad('invalid_settings', msg); }, (id) => !!catK.byId.get(id) && catK.byId.get(id)!.kind !== 'sahabat');
     checkKuis(value.kuis, (msg) => { throw bad('invalid_settings', msg); });
+    // event akhir tahun: tanggal WIB, batas kado, hadiah Kalender Kado (barang harus ada di katalog), hitung mundur
+    value.kalender.rewards = (Array.isArray(value.kalender.rewards) ? value.kalender.rewards : []).map((r: any) => (r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)])) : r));
+    for (const k of ['from', 'until', 'openAt'] as const) value.kado[k] = String(value.kado[k]).trim();
+    value.kalender.start = String(value.kalender.start).trim();
+    value.hitungMundur.at = String(value.hitungMundur.at).trim();
+    checkAkhirTahun(value, (msg) => { throw bad('invalid_settings', msg); }, (id) => !!catK.byId.get(id));
     const fac = value.visit.facility;
     if (!(Number.isInteger(fac.hostCoins) && fac.hostCoins >= 0 && fac.hostCoins <= 100)) throw bad('invalid_settings', 'Kunjungan bareng › facility: tip koin tuan rumah harus bilangan bulat 0–100.');
     if (!(Number.isInteger(fac.hostMaxPerDay) && fac.hostMaxPerDay >= 0 && fac.hostMaxPerDay <= 1000)) throw bad('invalid_settings', 'Kunjungan bareng › facility: batas tip per hari harus bilangan bulat 0–1000.');

@@ -201,6 +201,8 @@ const MEASURED: Record<string, { l: number; r: number; h: number }> = {
   gapura: { l: -70, r: 69, h: 212 }, lempargelang: { l: -67, r: 66, h: 182 }, gerobak: { l: -50, r: 49, h: 165 }, garisstart: { l: -62, r: 61, h: 161 },
   ayunan: { l: -34, r: 34, h: 145 }, lampujalan: { l: -17, r: 17, h: 140 }, papanlomba: { l: -27, r: 20, h: 139 }, pohon: { l: -40, r: 39, h: 137 },
   payung: { l: -42, r: 43, h: 118 }, airmancur: { l: -64, r: 64, h: 108 }, bangku: { l: -43, r: 46, h: 95 }, proyektor: { l: -17, r: 19, h: 81 },
+  // paket 26: gerobak jagung bakar (hanya tergambar saat Malam Tahun Baru; tanpa event datar tanpa petak, diuji di akhirtahun.test.ts)
+  gerobakjagung: { l: -46, r: 41, h: 128 },
 };
 /** benda tinggi (≥ 200 px, lebih dari dua kali tinggi pet) */
 const TALL_H = 200;

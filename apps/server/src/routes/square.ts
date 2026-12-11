@@ -9,9 +9,10 @@
 //    lempar gelang, layar tancap & kembang api malam (jam setempat pemain, zona WIB/WITA/WIT);
 //  - Kolam Pemancingan Bareng: 6 dermaga, mancing santai (jatah harian kolam) & Lomba Mancing tiap 20 menit (tangkap-lepas).
 import type { FastifyInstance } from 'fastify';
-import { ALUN_D, ALUN_ROOM, ALUN_W, BIANGLALA, LOMBA, PARADE, applyNeedDelta, gondolaQueue, keretaAt, localHM, lombaAt, lombaGrams, paradeAt, petLookState, pondKind, SQUARE_PLAY, SQUARE_RIDES, SQUARE_SNACKS, squareNight, squareShow, tzOf, type Needs, type SquareRide } from '@kb/shared';
+import { ALUN_D, ALUN_ROOM, ALUN_W, BIANGLALA, LOMBA, PARADE, SQUARE_EVENT_SNACKS, applyNeedDelta, gondolaQueue, keretaAt, localHM, lombaAt, lombaGrams, paradeAt, petLookState, pondKind, SQUARE_PLAY, SQUARE_RIDES, SQUARE_SNACKS, squareNight, squareShow, tzOf, type Needs, type SquareRide } from '@kb/shared';
 import type { Db } from '../db/index';
-import { bad, bumpCounter, checkChat, coinMultiplier, counter, credit, forbidden, getCatalog, getSettings, track } from '../lib/core';
+import { activeEvents, bad, bumpCounter, checkChat, coinMultiplier, counter, credit, forbidden, getCatalog, getSettings, track } from '../lib/core';
+import { akhirNow, hitungNow, isWitness, recordWitnesses } from '../lib/akhirtahun';
 import { requireUser } from '../lib/auth';
 import { currentNeeds, isAsleep, lockPet, petView, publicItem, savePet } from '../lib/state';
 import { bookProgress, castFish, hookFish, kolamReward, landFish, loseFish, type LandCtx } from '../lib/fishing';
@@ -76,6 +77,8 @@ let clock = () => Date.now();
 export function setSquareClock(fn: () => number) { clock = fn; }
 /** angka pengaturan: 0 dihormati (tidak dianggap kosong) */
 const numOr = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
+/** dekorasi event yang sedang berjalan (jam event akhir tahun: bisa diganti di uji) */
+const eventDecorNow = (cat: Parameters<typeof activeEvents>[0]) => new Set(activeEvents(cat, akhirNow()).map((e: any) => e.decor).filter(Boolean));
 
 function squareOf(id: number) {
   let q = SQUARES.get(id);
@@ -141,7 +144,17 @@ export function squareStats() {
   for (const q of SQUARES.values()) { const n = [...q.members.values()].filter((m) => fresh(m, now)).length; if (n) { instances++; people += n; } }
   return { instances, people };
 }
-export function resetSquares() { SQUARES.clear(); WHERE.clear(); SEEN.clear(); SAID.clear(); LAST_ACT.clear(); JOINED.clear(); MUTE_CACHE.clear(); BLOCKS.clear(); RIDES.clear(); PIERS.clear(); BOARD.clear(); }
+/** Semua pemain yang sedang hadir (sinkron ≤ 10 detik lalu) di alun-alun mana pun: untuk saksi Hitung Mundur. */
+export function squarePresent(now = Date.now()) {
+  const out: { id: string; inst: number }[] = [];
+  for (const q of SQUARES.values()) for (const m of q.members.values()) if (fresh(m, now) && WHERE.get(m.id) === q.id) out.push({ id: m.id, inst: q.id });
+  return out;
+}
+/** Hitung Mundur Tahun Baru: saksi dicatat sekali per detik `at` (lihat squareRoutes). Uji memanggil langsung. */
+let hitungTick: ((force?: boolean) => Promise<string[]>) | null = null;
+const HITUNG_DONE = new Set<string>();
+export async function hitungMundurTick() { return hitungTick ? hitungTick(true) : []; }
+export function resetSquares() { HITUNG_DONE.clear(); SQUARES.clear(); WHERE.clear(); SEEN.clear(); SAID.clear(); LAST_ACT.clear(); JOINED.clear(); MUTE_CACHE.clear(); BLOCKS.clear(); RIDES.clear(); PIERS.clear(); BOARD.clear(); }
 /** kursi wahana yang terisi di satu alun-alun untuk satu keberangkatan (from) */
 const seatsTaken = (inst: number, kind: SquareRide, from: number, seat?: number) => [...RIDES.values()].filter((r) => r.inst === inst && r.kind === kind && r.from === from && (seat === undefined || r.seat === seat)).map((r) => r.seat);
 /** gerak wahana yang terlihat pemain lain (dipasang server, bukan dari HP) */
@@ -293,6 +306,7 @@ export default async function squareRoutes(app: FastifyInstance, { db }: { db: D
       pings: takePings(uid),
       games: barengViews(`a:${id}`),
       lomba, pier: pierOf(uid)?.n ?? null,
+      hitung: await hitungView(uid, await getSettings(db)),
       ...(jalan ? { jalanSahabat: jalan } : {}),
       // Ramai-ramai: berapa pemancing di dermaga & berapa yang dibutuhkan (untuk panel mancing)
       ...(pierOf(uid) ? { ramai: { anglers: anglersAt(q), need: ramaiCfg(a).anglers, xp: ramaiCfg(a).xp } } : {}),
@@ -394,9 +408,28 @@ export default async function squareRoutes(app: FastifyInstance, { db }: { db: D
       });
     }
     if (Date.now() - (LAST_ACT.get(uid) ?? 0) < ACT_GAP_MS) throw bad('too_fast', 'Sebentar, ya. Pet-mu masih asyik.');
+    // Malam Tahun Baru: tiup terompet (semua orang di alun-alun melihat & mendengar), ceria sekali sehari, tanpa jatah main
+    if (kind === 'terompet') {
+      const decor = eventDecorNow(await getCatalog(db));
+      if (!decor.has('kembangapi')) throw bad('not_now', 'Terompet hanya ditiup saat event Malam Tahun Baru.');
+      LAST_ACT.set(uid, Date.now());
+      push(h.q, { kind: 'act', from: uid, act: 'terompet' });
+      const ceria = 4;
+      return db.tx(async (t) => {
+        try { await bumpCounter(t, uid, 'square_terompet', 1); } catch (e: any) { if (e?.code === 'daily_limit') return { ok: true, kind, rewarded: false, ceria: 0 }; throw e; }
+        const pet = await lockPet(t, uid);
+        if (!pet) throw bad('no_pet', 'Buat pet dulu.');
+        await savePet(t, uid, { needs: applyNeedDelta(currentNeeds(pet, s), { ceria } as Partial<Needs>) });
+        await track(t, uid, 'square_act', { kind: 'terompet' });
+        return { ok: true, kind, rewarded: true, ceria, ...(await patch(t, uid, ['pet'])) };
+      });
+    }
     if (kind === 'jajan') {
       const snackId = String(req.body?.item ?? '');
-      const snack = SQUARE_SNACKS[snackId];
+      // jajanan event (Jagung Bakar saat Malam Tahun Baru) hanya ada selama event berdekorasi itu berjalan
+      const ev = SQUARE_EVENT_SNACKS[snackId];
+      if (ev && !eventDecorNow(await getCatalog(db)).has(ev.decor)) throw bad('not_now', `${ev.name} hanya dijual saat event ${ev.eventName}.`);
+      const snack = SQUARE_SNACKS[snackId] ?? ev;
       if (!snack) throw bad('invalid', 'Jajanan tidak dikenal.');
       LAST_ACT.set(uid, Date.now());
       return db.tx(async (t) => {
@@ -574,6 +607,35 @@ export default async function squareRoutes(app: FastifyInstance, { db }: { db: D
   const settleTimer = setInterval(() => { settleDue(true).catch(() => {}); }, 15_000);
   settleTimer.unref?.();
   app.addHook('onClose', async () => clearInterval(settleTimer));
+
+  /**
+   * Hitung Mundur Tahun Baru: tepat pada detik `at` (jam server), pemain yang hadir di alun-alun (sinkron ≤ 10 detik
+   * lalu, bukan pengakuan HP) dicatat sebagai saksi → lencana & ceria. Hanya dalam 30 detik pertama sesudah `at`
+   * (server yang mati saat pergantian tahun tidak memberi lencana ke yang datang belakangan).
+   */
+  hitungTick = async () => {
+    const s: any = await getSettings(db);
+    const h = hitungNow(s);
+    if (h.phase !== 'pesta') return [];
+    const key = `${s.hitungMundur.tahun}|${h.at}`;
+    if (HITUNG_DONE.has(key)) return [];
+    if (h.now - h.at > 30_000) { HITUNG_DONE.add(key); return []; }
+    HITUNG_DONE.add(key);
+    const present = squarePresent();
+    const done = await recordWitnesses(db, present, s);
+    if (done.length) app.log.info({ tahun: s.hitungMundur.tahun, saksi: done.length }, 'hitung mundur: saksi kembang api dicatat');
+    for (const q of SQUARES.values()) push(q, { kind: 'tahunbaru', tahun: s.hitungMundur.tahun });
+    return done;
+  };
+  const hitungTimer = setInterval(() => { hitungTick?.().catch((e) => app.log.warn({ err: e }, 'hitung mundur gagal')); }, 1000);
+  hitungTimer.unref?.();
+  app.addHook('onClose', async () => { clearInterval(hitungTimer); hitungTick = null; });
+  /** keadaan hitung mundur untuk sinkron alun-alun (null bila jauh dari waktunya) */
+  async function hitungView(uid: string, s: any) {
+    const h = hitungNow(s);
+    if (h.phase === 'off' || h.phase === 'selesai' || (h.phase === 'nanti' && h.from - h.now > 3 * 3_600_000)) return null;
+    return { phase: h.phase, at: h.at, from: h.from, until: h.until, tahun: h.tahun, now: h.now, saksi: h.phase === 'pesta' ? await isWitness(db, uid, h.tahun) : false };
+  }
 
   /** Keadaan lomba untuk satu pemain di satu alun-alun: papan skor langsung, hasil lomba terakhir, jatah lomba. */
   async function lombaView(uid: string, inst: number, a: any) {

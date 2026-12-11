@@ -5,6 +5,7 @@ import { bad, getCatalog, getSettings, activeEvents, today, counter, track, week
 import { questSummary } from './quests';
 import { kerjaState } from './kerja';
 import { sahabatState } from './sahabat';
+import { akhirState } from './akhirtahun';
 
 export const J = (v: unknown) => JSON.stringify(v ?? null);
 
@@ -190,7 +191,7 @@ export async function playerState(db: Db, userId: string) {
     db.query<{ item_id: string; qty: number }>(`select item_id, qty from inventory where user_id = $1 and qty > 0`, [userId]),
     loadRooms(db, userId, cat, s),
     db.query(`select slot, seed_id, planted_at, ready_at, watered_at, fertilized_at from garden_plots where user_id = $1 order by slot`, [userId]),
-    db.one<{ c: number }>(`select count(*)::int as c from gifts where to_id = $1 and opened_at is null`, [userId]),
+    db.one<{ c: number }>(`select count(*)::int as c from gifts where to_id = $1 and opened_at is null and kind <> 'kado'`, [userId]),
     db.query(
       `select u.display_name as name, v.created_at from visits v join users u on u.id = v.visitor_id
         where v.host_id = $1 and v.created_at > now() - interval '2 days' order by v.created_at desc limit 10`,
@@ -261,6 +262,8 @@ export async function playerState(db: Db, userId: string) {
     kerja: await kerjaState(db, userId, s),
     /** Sahabat Mungil: sahabat milik pemain, anak ayam di pintu, pipit di Halaman, oleh-oleh hari ini */
     sahabat: await sahabatState(db, userId, s, cat),
+    /** event akhir tahun: kado di bawah pohonku & kotak Kalender Kado hari ini */
+    akhir: await akhirState(db, userId, s),
   };
 }
 
@@ -327,6 +330,10 @@ export function publicCatalog(cat: Catalog, s: Settings) {
       sahabat: (() => { const k = (s as any).sahabat ?? {}; return { on: k.on !== false, points: k.points, mainPerDay: k.mainPerDay, akrabAt: k.akrabAt, sejatiAt: k.sejatiAt, kunang: k.kunang, maxResting: k.maxResting }; })(),
       // Cerdas Cermat Kampung: angka untuk tampilan (kunci jawaban tidak pernah ada di sini)
       kuis: kuisPublicCfg(s as any),
+      // event akhir tahun: tanggal WIB & batas untuk tampilan (hadiah Kalender Kado dimuat lewat GET /api/kalender)
+      kado: s.kado,
+      kalender: { on: s.kalender.on, start: s.kalender.start, n: s.kalender.rewards.length },
+      hitungMundur: { on: s.hitungMundur.on, at: s.hitungMundur.at, beforeMin: s.hitungMundur.beforeMin, afterMin: s.hitungMundur.afterMin, tahun: s.hitungMundur.tahun },
       garden: s.garden,
       room: s.room,
       house: (s as any).house,

@@ -706,6 +706,9 @@ const WEAR: Record<string, { label: string; slot: WearSlot; colors: Record<strin
 Object.assign(WEAR, BODY_WEAR, EXTRA_WEAR);
 // Kerja Sambilan: seragam tiap tempat kerja (didapat saat naik ke Karyawan)
 Object.assign(WEAR, KERJA_WEAR);
+/** Pendaftaran aksesori dari modul lain yang mengimpor art.ts (mis. art-akhirtahun.ts), tanpa impor melingkar. */
+export type WearDef = { label: string; slot: WearSlot; colors: Record<string, string>; draw: WearFn; back?: WearFn; over?: WearFn };
+export function registerWear(defs: Record<string, WearDef>) { Object.assign(WEAR, defs); }
 
 const WEAR_IMG_BOX: Record<string, [number, number, number, number]> = {
   head: [-48, -112, 96, 52],
@@ -1036,8 +1039,20 @@ export function eventDropSVG(decor: string | undefined) {
     case 'kembangapi': return `<path d="M0 -14L3.5 -4.5 13 -4 5.5 2.5 8 12 0 6.5-8 12-5.5 2.5-13 -4-3.5 -4.5Z" fill="#F2B632" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
     case 'hujan': return `<path d="M-14 0Q-12 -13 0 -13Q12 -13 14 0Q10 -3 7 0Q3 -3 0 0Q-3 -3 -7 0Q-10 -3 -14 0Z" fill="#3F7FBF" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M0 0V10q0 4 -4 4" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>`;
     case 'bunga': return [0, 72, 144, 216, 288].map((r) => `<ellipse cx="0" cy="-7" rx="5" ry="7" transform="rotate(${r})" fill="#F7A8C4" stroke="${INK}" stroke-width="1.6"/>`).join('') + `<circle r="4" fill="#F2B632" stroke="${INK}" stroke-width="1.4"/>`;
+    // kado terbungkus: kotak merah, pita emas, simpul di tutup
+    case 'natal': return `<rect x="-11" y="-5" width="22" height="18" rx="2" fill="#D64545" stroke="${INK}" stroke-width="2.2"/><rect x="-13" y="-10" width="26" height="7" rx="2" fill="#E8605A" stroke="${INK}" stroke-width="2.2"/><path d="M-2.5 -10h5v23h-5Z" fill="#F2C94C" stroke="${INK}" stroke-width="1.4"/><path d="M0 -10C-4 -17 -12 -16 -9 -11C-7 -9 -3 -10 0 -10C3 -10 7 -9 9 -11C12 -16 4 -17 0 -10Z" fill="#F2C94C" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
     default: return `<circle r="12" fill="#F2B632" stroke="${INK}" stroke-width="2.2"/><path d="M0 -6L1.8 -1.8 6 0 1.8 1.8 0 6-1.8 1.8-6 0-1.8-1.8Z" fill="#FFFDF7"/>`;
   }
+}
+
+/** Natal: bohlam lampu hias warna-warni (berkelip lewat kelas kb-kelip di CSS game) & lonceng kecil tiap 4 bohlam */
+const NATAL_LIGHTS = ['#E0583F', '#F2C94C', '#3FA06A', '#7FC4E8', '#E7A1C9'];
+export function natalBulb(x: number, y: number, i: number, k = 1) {
+  if (i % 4 === 3) {
+    return `<g transform="translate(${f1(x)} ${f1(y + 2 * k)}) scale(${k})"><path d="M0 0v3" stroke="${INK}" stroke-width="1.2"/><path d="M-5 12Q-5 3 0 3Q5 3 5 12Z" fill="#F2C94C" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><circle cx="0" cy="13" r="1.8" fill="${INK}"/><path d="M-3 6q1 -1.6 2.6 -1.8" stroke="#FFF6C9" stroke-width="1.2" fill="none" stroke-linecap="round"/></g>`;
+  }
+  const c = NATAL_LIGHTS[i % NATAL_LIGHTS.length];
+  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${k})"><rect x="-1.8" y="0" width="3.6" height="3" fill="#5B5F74" stroke="${INK}" stroke-width=".8"/><g class="kb-kelip" style="animation-delay:-${((i * 0.37) % 1.6).toFixed(2)}s"><circle cx="0" cy="8" r="7" fill="${c}" opacity=".28"/><ellipse cx="0" cy="7.4" rx="3.2" ry="4.4" fill="${c}" stroke="${INK}" stroke-width="1.1"/><ellipse cx="-1" cy="6.2" rx=".9" ry="1.5" fill="#FFFFFF" opacity=".7"/></g></g>`;
 }
 
 function roomDecor(g: Ctx, W: number, decor: string | undefined, runsL: [number, number][] = [[0, W]], runsR: [number, number][] = [[0, W]], rain = true) {
@@ -1056,6 +1071,7 @@ function roomDecor(g: Ctx, W: number, decor: string | undefined, runsL: [number,
         if (decor === 'bendera') o += `<path d="M${f1(p[0] - 5)} ${f1(p[1])}L${f1(p[0] + 5)} ${f1(p[1])}L${f1(p[0])} ${f1(p[1] + 11)}Z" fill="${i % 2 ? '#FFFFFF' : '#E0583F'}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`;
         else if (decor === 'kembangapi') o += `<circle cx="${f1(p[0])}" cy="${f1(p[1] + 4)}" r="3.6" fill="${['#F2B632', '#E0583F', '#7FC4E8', '#8FD3A7'][i % 4]}" stroke="${INK}" stroke-width="1"/>`;
         else if (decor === 'bunga' && i % 2 === 0) o += `<g transform="translate(${f1(p[0])} ${f1(p[1] + 3)}) scale(.55)">${eventDropSVG('bunga')}</g>`;
+        else if (decor === 'natal') o += natalBulb(p[0], p[1], i);
         else if ((decor === 'lampion' || decor === 'ketupat') && i % 3 === 1) o += `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(p[0])}" y2="${f1(p[1] + 10)}" stroke="${INK}" stroke-width="1.2"/><g transform="translate(${f1(p[0])} ${f1(p[1] + 22)}) scale(.75)">${eventDropSVG(decor)}</g>`;
       });
     }
@@ -2042,6 +2058,20 @@ function mapDecor(decor: string | undefined) {
         o += `<line x1="${x}" y1="${y}" x2="${x - 6}" y2="${y + 16}" stroke="#3F7FBF" stroke-width="2" stroke-linecap="round" opacity=".55"/>`;
       }
       [[160, 246], [640, 236], [420, 340]].forEach(([x, y]) => (o += `<ellipse cx="${x}" cy="${y}" rx="22" ry="6" fill="#7FC4E8" opacity=".7"/>`));
+      break;
+    case 'natal':
+      // salju tipis: hamparan putih di tepi rumput & butiran turun pelan (kelas kb-salju, diam bila Kurangi animasi)
+      [[60, 300, 46], [250, 420, 60], [610, 330, 40], [860, 420, 54], [1120, 300, 50], [980, 190, 34], [300, 160, 30]].forEach(([x, y, r]) => (o += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r * 0.32)}" fill="#FFFFFF" opacity=".55"/>`));
+      for (let lane = 0; lane < 3; lane++) {
+        let flakes = '';
+        for (let k = 0; k < 26; k++) {
+          const x = (k * 151 + lane * 67) % MAP_W, y = ((k * 83 + lane * 131) % 500) - 40, r = 1.6 + ((k + lane) % 3) * 0.7;
+          flakes += `<circle cx="${x}" cy="${y}" r="${f1(r)}" fill="#FFFFFF" stroke="#C9D9EA" stroke-width=".6"/>`;
+        }
+        o += `<g class="kb-salju s${lane}">${flakes}</g>`;
+      }
+      // untaian lampu hias di atas peta
+      o += garland(-20, 22, (x, y, i) => natalBulb(x, y, i, 1.25));
       break;
     case 'bunga':
       for (let k = 0; k < 40; k++) {
@@ -3433,6 +3463,9 @@ Object.assign(FLOORS, { kolamkaca: { label: 'Kolam kaca (ikan berenang)', colors
 /* Pekarangan: rumah berdiri di atas pulau rumput (diorama)             */
 /* ------------------------------------------------------------------ */
 
+/** gambar tambahan pekarangan yang didaftarkan modul lain (art-akhirtahun.ts: cemara Natal + kado) */
+export const YARD_EXTRA: { cemara?: (g: Ctx, x: number, y: number, kado: number, night: boolean) => string } = {};
+
 /** batas petak pekarangan di sekeliling denah (belakang sempit, depan lebih lebar untuk jalan & gerbang) */
 function yardBox(plan: HousePlan) {
   let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;
@@ -3453,7 +3486,7 @@ export function houseYardBounds(plan: HousePlan) {
  * jalan batu ke gerbang, lampu taman & kotak surat, pagar bambu. Semua di luar tapak rumah (tidak menutupi ruangan),
  * digambar sebelum rumah. Satu string SVG tanpa animasi: cukup dibuat ulang bila denah berubah.
  */
-export function houseYardSVG(plan: HousePlan, night = false): string {
+export function houseYardSVG(plan: HousePlan, night = false, natal?: { tree: boolean; kado: number }): string {
   if (!plan.rooms.length) return '';
   const { X0, X1, Y0, Y1, a, b, c, d } = yardBox(plan);
   const g = HG, I = (x: number, y: number) => houseIso(x, y);
@@ -3494,7 +3527,9 @@ export function houseYardSVG(plan: HousePlan, night = false): string {
   for (let x = X0 + 0.4, k = 0; x < X1 - 0.3; x += 0.8, k++) o += flower(I(x, Y1 + 1), k);
   for (let y = Y0 + 0.4, k = 2; y < Y1 - 0.9; y += 0.8, k++) o += flower(I(X1 + 1, y), k);
   // pohon: kiri & kanan rumah, beringin di belakang (mengintip di atas dinding)
-  o += FURN.pohon.draw(g, X0 - 2.1, Y1 + 1.4, 1, 1, FURN.pohon.colors, {});
+  // event Natal (paket 26): pohon kiri diganti cemara berhias & tumpukan kado di bawahnya (art-akhirtahun.ts)
+  if (natal?.tree && YARD_EXTRA.cemara) o += YARD_EXTRA.cemara(g, X0 - 2.1, Y1 + 1.4, natal.kado, night);
+  else o += FURN.pohon.draw(g, X0 - 2.1, Y1 + 1.4, 1, 1, FURN.pohon.colors, {});
   o += FURN.pohon.draw(g, X1 + 1.6, Y0 - 2.2, 1, 1, { main: '#4F9A57', accent: '#8A5A36' }, {});
   o += FURN.beringin.draw(g, X0 - 2.3, Y0 - 2.3, 1, 1, FURN.beringin.colors, {});
   // lampu taman (menyala malam hari) & kotak surat di dekat gerbang

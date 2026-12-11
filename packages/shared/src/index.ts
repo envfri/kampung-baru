@@ -35,3 +35,5 @@ export * from './kuis';
 export * from './art-kuis';
 export * from './promo';
 export * from './undang';
+export * from './akhirtahun';
+export * from './art-akhirtahun';

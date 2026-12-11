@@ -43,6 +43,8 @@ const PROPS: Record<string, PropDef> = {
   'alun-posronda': { key: 'posronda', name: 'Pos Ronda', w: 2, d: 2 },
   // v37 Pojok Permainan: Tikar Ludo (art-ludo.ts)
   'alun-tikarludo': { key: 'tikarludo', name: 'Tikar Ludo', w: 3, d: 3, flat: true },
+  // paket 26 Malam Tahun Baru: gerobak jagung bakar, hanya tampil (& menghalangi) saat event berdekorasi kembang api
+  'alun-jagung': { key: 'gerobakjagung', name: 'Gerobak Jagung Bakar', w: 2, d: 1, flat: true, mask: [] },
 };
 function maskAll(w: number, d: number) { const m: [number, number][] = []; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) m.push([a, b]); return m; }
 // jalan batu: satu item per ukuran (1×1 sampai 4×4) karena ukuran mebel ikut item
@@ -61,6 +63,17 @@ export const ALUN_NIGHT_ITEMS: Record<string, ItemLike> = {
   'alun-proyektor': toItem('alun-proyektor', { ...PROPS['alun-proyektor'], flat: false, mask: undefined }, { night: 1 }),
   'alun-tikarnonton': toItem('alun-tikarnonton', PROPS['alun-tikarnonton'], { night: 1 }),
 };
+
+/**
+ * Pengganti benda alun-alun selama event (paket 26), menurut dekorasi event yang sedang berjalan:
+ * natal = air mancur diganti pohon cemara berhias bintang (tapak 2×2 sama), kembangapi = gerobak jagung bakar muncul.
+ */
+export function alunEventItems(decors: Iterable<string>): Record<string, ItemLike> {
+  const on = new Set(decors), out: Record<string, ItemLike> = {};
+  if (on.has('natal')) out['alun-airmancur'] = toItem('alun-airmancur', { key: 'cemaraalun', name: 'Pohon Cemara Kampung', w: 2, d: 2 });
+  if (on.has('kembangapi')) out['alun-jagung'] = toItem('alun-jagung', { ...PROPS['alun-jagung'], flat: false, mask: undefined }, { on: 1 });
+  return out;
+}
 
 const path = (x: number, y: number, w: number, d: number): Placed[] => {
   // jalan batu dipotong-potong per 4 petak (ukuran mebel maksimal 4×4)
@@ -109,6 +122,8 @@ export const ALUN_LAYOUT: Placed[] = [
   { i: 'alun-posronda', x: 0, y: 9 },
   // v37 Pojok Permainan (sisi barat): Tikar Ludo 3×3 datar di depan ayunan, di samping Pos Ronda (tidak tertutup kanopi beringin)
   { i: 'alun-tikarludo', x: 2, y: 10 },
+  // paket 26: gerobak jagung bakar (hanya saat Malam Tahun Baru) di depan gapura Pojok Wahana, dekat jalan melintang
+  { i: 'alun-jagung', x: 18, y: 15 },
 ];
 
 /** Aksi yang bisa dilakukan di tiap benda (diketuk). anim: pose pet (lihat ACTIVITY_ANIMS); ride: wahana panjang */
@@ -131,6 +146,9 @@ export const SQUARE_ACTS: Record<string, { id: string; name: string; anim: strin
   layartancap: [{ id: 'layar', name: 'Nonton layar tancap', anim: 'lihat', night: true }],
   tikarnonton: [{ id: 'layar', name: 'Nonton layar tancap', anim: 'duduk', night: true }],
   posronda: [{ id: 'catur', name: 'Main Catur (2 orang)', anim: 'lihat' }, { id: 'tonton', name: 'Tonton catur', anim: 'lihat' }, { id: 'duduk', name: 'Duduk di pos ronda', anim: 'duduk' }],
+  // paket 26 (event): pohon cemara pengganti air mancur saat Natal, gerobak jagung bakar saat Malam Tahun Baru
+  cemaraalun: [{ id: 'foto', name: 'Foto bareng di pohon cemara', anim: 'lihat' }],
+  gerobakjagung: [{ id: 'jajan', name: 'Jajan', anim: 'lihat' }],
 };
 /** aksi singkat alun-alun yang memberi hadiah harian (koin, XP, ceria) */
 export const SQUARE_PLAY = ['nonton', 'naik', 'ayun', 'teduh', 'duduk', 'joget', 'gelang', 'layar'] as const;
@@ -143,6 +161,10 @@ export const SQUARE_SNACKS: Record<string, { name: string; coins: number; kenyan
   'alun-dawet': { name: 'Es Dawet', coins: 12, kenyang: 10, ceria: 8 },
   'alun-bakso': { name: 'Bakso', coins: 18, kenyang: 22, ceria: 4 },
   'alun-arummanis': { name: 'Arum Manis', coins: 10, kenyang: 6, ceria: 10 },
+};
+/** Jajanan event: hanya dijual selama event berdekorasi `decor` berjalan (gerobaknya pun hanya tampil saat itu). */
+export const SQUARE_EVENT_SNACKS: Record<string, { name: string; coins: number; kenyang: number; ceria: number; decor: string; eventName: string }> = {
+  'alun-jagung': { name: 'Jagung Bakar', coins: 12, kenyang: 18, ceria: 8, decor: 'kembangapi', eventName: 'Malam Tahun Baru' },
 };
 
 /* ---------------- panggung ---------------- */

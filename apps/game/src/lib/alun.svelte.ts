@@ -18,7 +18,17 @@ export const ALUN = $state({
   seen: '',
   /** bonus Ramai-ramai di kolam (dari sinkron, hanya saat duduk di dermaga): pemancing sekarang, yang dibutuhkan, XP tambahan */
   ramai: null as null | { anglers: number; need: number; xp: number },
+  /** Hitung Mundur Tahun Baru dari sinkron (null bila jauh dari waktunya); now = jam server saat sinkron, got = jam HP saat diterima */
+  hitung: null as null | HitungView,
 });
+export type HitungView = { phase: 'nanti' | 'hitung' | 'pesta'; at: number; from: number; until: number; tahun: number; now: number; got: number; saksi: boolean };
+/** fase hitung mundur menurut jam server perkiraan (jam server saat sinkron + waktu HP sejak itu), jadi kembang api menyala tepat waktu tanpa menunggu sinkron */
+export function hitungPhaseNow(h: HitungView | null, nowMs: number) {
+  if (!h) return null;
+  const t = h.now + (nowMs - h.got);
+  const phase = t < h.from ? 'nanti' : t < h.at ? 'hitung' : t < h.until ? 'pesta' : 'selesai';
+  return { phase, t, left: h.at - t } as { phase: 'nanti' | 'hitung' | 'pesta' | 'selesai'; t: number; left: number };
+}
 export type LombaRow = { name: string; grams: number; fish: number; me?: boolean; rank?: number; coins?: number };
 export type LombaView = {
   phase: 'lomba' | 'hasil' | 'daftar' | 'tunggu'; id?: string; start: number; end: number; next?: number; left: number; count?: number;

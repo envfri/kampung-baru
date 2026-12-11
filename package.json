@@ -1,6 +1,6 @@
 {
   "name": "bupi",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -45,6 +45,7 @@
     "test:e2e:admin": "node scripts/e2e-admin.mjs",
     "test:e2e:kuis": "node scripts/e2e-kuis.mjs",
     "test:e2e:undang": "node scripts/e2e-undang.mjs",
+    "test:e2e:akhirtahun": "node scripts/e2e-akhirtahun.mjs",
     "icons": "node --import tsx scripts/make-icons.mjs",
     "sahabat-sheet": "node --import tsx scripts/sahabat-sheet.mjs",
     "site-assets": "node --import tsx scripts/site-assets.mjs",

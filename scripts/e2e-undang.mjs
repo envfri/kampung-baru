@@ -129,6 +129,8 @@ try {
   await A.p.waitForSelector('.promoban', { timeout: 20000 }); await W(500);
   const ban = await A.p.locator('.promoban').textContent();
   check(/-20%/.test(ban) && /Diskon Uji/.test(ban) && /kecuali Edisi Spesial/.test(ban) && /Sisa \d+ jam/.test(ban), `toko: spanduk promo (${ban.replace(/\s+/g, ' ').trim()})`);
+  // toko bisa terbuka di tab Edisi Spesial bila ada barang Edisi baru: pilih Semua dulu
+  await A.p.locator('.tabbar button[role="tab"]', { hasText: /^Semua$/ }).first().click(); await W(500);
   // kartu barang Mutiara biasa: harga coret
   const cards = await A.p.evaluate(() => [...document.querySelectorAll('.grid > *')].map((c) => {
     const btn = [...c.querySelectorAll('.acts .btn')].find((x) => x.querySelector('s.was'));

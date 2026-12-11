@@ -563,6 +563,8 @@ export default async function barengRoutes(app: FastifyInstance, { db }: { db: D
         if (pet && xp) { const lv = await grantXp(t, x.p.id, pet, xp); await savePet(t, x.p.id, { level: lv.level, xp: lv.xp }); }
         if (s.game === 'karung') await track(t, x.p.id, 'race', { rank: x.rank, timeMs: x.timeMs, live: true });
         else await track(t, x.p.id, 'coop', { game: s.game, rank: x.rank });
+        // poin event (mis. Natal di Kampung) & tugas: selesai satu permainan Main Bareng
+        await track(t, x.p.id, 'bareng_finish', { game: s.game, rank: x.rank });
         return { ...base, coins, xp };
       }).catch((e: any) => ({ ...base, capped: e?.code === 'daily_limit' }));
       results.push(r);

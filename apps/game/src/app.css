@@ -162,6 +162,23 @@ button { font-family: var(--font); color: var(--ink); touch-action: manipulation
 /* Pengaturan › Kurangi animasi (pilihan di game) */
 :root.reduce-motion :is(svg.room, .edfx) :is(.ed-fall, .ed-flutter, .ed-bob, .ed-glow, .ed-spin, .ed-rise, .ed-flow, .ed-ripple, .ed-twinkle, .ed-shoot, .ed-blob, .ed-halo, .ed-sway, .ed-wave, .ed-aurora, .ed-swim) { animation: none; }
 
+/* ---------- Paket konten 26 (Natal & Tahun Baru): lampu kelap-kelip, salju di peta, asap jagung bakar, terompet ----------
+   Gambar di art.ts / art-akhirtahun.ts; tanpa animasi gambarnya sudah satu frame yang pas (lampu menyala, salju diam). */
+.kb-kelip { animation: kb-kelip 1.6s ease-in-out infinite alternate; }
+.kb-salju { animation: kb-salju 11s linear infinite; }
+.kb-salju.s1 { animation-duration: 14s; animation-delay: -5s; }
+.kb-salju.s2 { animation-duration: 17s; animation-delay: -11s; }
+.kb-asap { animation: kb-asap 2.8s ease-out infinite; }
+.kb-tiup { transform-box: fill-box; transform-origin: 0% 100%; animation: kb-tiup .22s ease-in-out infinite alternate; }
+@keyframes kb-kelip { from { opacity: .42; } to { opacity: 1; } }
+@keyframes kb-salju { 0% { translate: 0 -34px; opacity: 0; } 10%, 86% { opacity: 1; } 100% { translate: -16px 70px; opacity: 0; } }
+@keyframes kb-asap { 0% { translate: 0 6px; opacity: 0; } 25%, 60% { opacity: 1; } 100% { translate: 4px -22px; opacity: 0; } }
+@keyframes kb-tiup { from { rotate: -3deg; } to { rotate: 4deg; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.kb-kelip, .kb-salju, .kb-asap, .kb-tiup) { animation: none; }
+}
+:root.reduce-motion :is(.kb-kelip, .kb-salju, .kb-asap, .kb-tiup) { animation: none; }
+
 /* mini-game Balai Main (Bakiak, Gasing, Layangan, Panjat Pinang) */
 .game-bg { position: absolute; inset: 0; background: #BFE3F5; touch-action: none; }
 .game-bg > svg { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 10px); width: 100%; height: calc(100% - var(--safe-t) - var(--safe-b) - 20px); touch-action: none; }

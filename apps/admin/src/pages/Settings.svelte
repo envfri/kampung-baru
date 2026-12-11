@@ -15,10 +15,12 @@
   const editable = $derived(can('admin'));
   const TITLE: Record<string, string> = {
     economy: 'Ekonomi', needs: 'Kebutuhan pet', actions: 'Aksi di rumah', social: 'Sosial', daily: 'Hadiah harian', karung: 'Lomba Karung', ludo: 'Ludo', fishing: 'Kolam Pancing',
-    garden: 'Kebun', room: 'Ruangan', house: 'Rumah', visit: 'Kunjungan bareng', catur: 'Catur', bareng: 'Main bareng', jepret: 'Jepret & Bagikan', ajakAlun: 'Ajakan ke Alun-alun', kerja: 'Kerja sambilan', sahabat: 'Sahabat Mungil', kuis: 'Kuis (Cerdas Cermat)', premium: 'Set premium', square: 'Alun-alun', account: 'Akun & pindah perangkat',
+    garden: 'Kebun', room: 'Ruangan', house: 'Rumah', visit: 'Kunjungan bareng', catur: 'Catur', bareng: 'Main bareng', jepret: 'Jepret & Bagikan', ajakAlun: 'Ajakan ke Alun-alun', kerja: 'Kerja sambilan', sahabat: 'Sahabat Mungil', kuis: 'Kuis (Cerdas Cermat)', kado: 'Kado di Bawah Pohon', kalender: 'Kalender Kado', hitungMundur: 'Hitung Mundur Tahun Baru', premium: 'Set premium', square: 'Alun-alun', account: 'Akun & pindah perangkat',
     duel: 'Duel teman', sleep: 'Tidur', health: 'Kesehatan (sakit ringan)', weight: 'Berat badan', crumbs: 'Remah & bulu rontok', speech: 'Celetukan pet',
     quests: 'Tugas', games: 'Mini-game Balai Main', starter: 'Barang awal pemain baru', notify: 'Waktu notifikasi otomatis', features: 'Fitur & login',
   };
+  /** teks tanggal WIB (mis. "2026-12-25 06:00") di pengaturan event akhir tahun */
+  const isDateText = (v: any) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(v.trim());
   const isTextList = (v: any) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string');
   const isNumList = (v: any) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'number');
   /** daftar baris berisi angka (mis. tingkat kebun): tampil sebagai tabel */
@@ -126,13 +128,16 @@
             {#each visibleFields(sec) as [path, v] (path)}
               {@const ch = changed(sec, path)}
               {@const dirty = dirtyField(sec, path)}
-              <div class="f" class:ch class:dirty class:wide={typeof v !== 'boolean' && typeof v !== 'number'}>
+              <div class="f" class:ch class:dirty class:wide={typeof v !== 'boolean' && typeof v !== 'number' && typeof v !== 'string'}>
                 {#if typeof v === 'boolean'}
                   <Switch checked={v} disabled={!editable} label={label(path)} help={ch ? `bawaan: ${fmt(get(defaults[sec], path))}` : ''} onchange={(x) => set(value[sec], path, x)} />
                 {:else}
                   <span class="lb">{@html mark(label(path))}{#if dirty}<span class="chip warn">belum disimpan</span>{:else if ch}<span class="chip mute">diubah</span>{/if}</span>
                   {#if typeof v === 'number'}
                     <input type="number" step="any" value={v} disabled={!editable} oninput={(e) => { const n = (e.target as HTMLInputElement).value; if (n !== '') set(value[sec], path, Number(n)); }} />
+                  {:else if typeof v === 'string'}
+                    <input type="text" value={v} maxlength="80" disabled={!editable} placeholder={isDateText(get(defaults[sec], path)) ? 'TTTT-BB-HH JJ:MM' : ''} oninput={(e) => set(value[sec], path, (e.target as HTMLInputElement).value)} />
+                    {#if isDateText(get(defaults[sec], path))}<span class="help">tanggal{String(get(defaults[sec], path)).length > 10 ? ' & jam' : ''} WIB, mis. {get(defaults[sec], path)}</span>{/if}
                   {:else if isNumList(v)}
                     <div class="nl">
                       {#each v as n, i}<label class="ni"><span>#{i + 1}</span><input type="number" step="any" value={n} disabled={!editable} oninput={(e) => { const arr = [...get(value[sec], path)]; arr[i] = Number((e.target as HTMLInputElement).value); set(value[sec], path, arr); }} /></label>{/each}

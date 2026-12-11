@@ -24,6 +24,7 @@ import { seedPackV24 } from './db/seed-natal';
 import { seedPackV25, syncKuisBank } from './db/seed-kuis';
 import { backfillUndangan } from './lib/undang';
 import { seedProgramAkhirTahun } from './db/seed-promo';
+import { seedPackV26 } from './db/seed-akhirtahun';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -54,6 +55,7 @@ import barengRoutes from './routes/bareng';
 import kerjaRoutes from './routes/kerja';
 import sahabatRoutes from './routes/sahabat';
 import kuisRoutes from './routes/kuis';
+import akhirTahunRoutes from './routes/akhirtahun';
 import { BUILD, recordDeploy } from './lib/version';
 import { migrateNotifySettings } from './lib/notify-config';
 import { eventPoints } from './lib/events';
@@ -105,6 +107,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV23(db)) app.log.info('Paket konten 23 (Sahabat Mungil: Pondok Sahabat, 9 sahabat, Camilan Sahabat, tugas & lencana) ditambahkan');
   if (await seedPackV24(db)) app.log.info('Paket konten 24 (Sahabat Edisi Natal: Beruang Es & Rusa Kutup di Toko Mutiara, terbatas sampai 6 Januari) ditambahkan');
   if (await seedPackV25(db)) app.log.info('Paket konten 25 (Cerdas Cermat Kampung: bank soal kuis, tugas Jawab Kuis Harian, lencana Si Pintar & Juara Cerdas Cermat) ditambahkan');
+  if (await seedPackV26(db)) app.log.info('Paket konten 26 (Natal di Kampung & Malam Tahun Baru: event, Kado di Bawah Pohon, Kalender Kado, Hitung Mundur 2027, 4 barang hadiah & 3 lencana) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)
@@ -212,6 +215,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   await app.register(kerjaRoutes, { db });
   await app.register(sahabatRoutes, { db });
   await app.register(kuisRoutes, { db });
+  await app.register(akhirTahunRoutes, { db });
   await app.register(serverMonitorRoutes, { db });
 
   // gambar upload dari admin

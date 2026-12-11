@@ -238,6 +238,46 @@ export const DEFAULT_SETTINGS = {
     /** jawaban benar per kategori untuk lencana Si Pintar */
     badgeAt: 30,
   },
+  /** Kado di Bawah Pohon (event Natal). Semua waktu dalam WIB, format 'YYYY-MM-DD HH:MM'. */
+  kado: {
+    on: true,
+    /** mulai bisa menaruh kado di rumah teman */
+    from: '2026-12-20 00:00',
+    /** batas terakhir menaruh kado */
+    until: '2026-12-25 06:00',
+    /** kado boleh dibuka mulai saat ini */
+    openAt: '2026-12-25 06:00',
+    /** kado per pengirim per teman (per musim) */
+    perPair: 1,
+    /** kado per pengirim per hari */
+    perDay: 5,
+  },
+  /** Kalender Kado: satu kotak per hari WIB mulai `start`; jumlah kotak = jumlah baris rewards. */
+  kalender: {
+    on: true,
+    start: '2026-12-20',
+    rewards: [
+      { coin: 30, xp: 10, pearl: 0 }, { coin: 35, xp: 10, pearl: 0 }, { coin: 40, xp: 12, pearl: 0 }, { coin: 40, xp: 12, pearl: 0 },
+      { coin: 50, xp: 15, pearl: 0 }, { coin: 50, xp: 15, pearl: 0 }, { coin: 120, xp: 30, pearl: 0 }, { coin: 55, xp: 15, pearl: 0 },
+      { coin: 60, xp: 18, pearl: 0 }, { coin: 60, xp: 18, pearl: 0 }, { coin: 70, xp: 20, pearl: 0 }, { coin: 200, xp: 50, pearl: 2 },
+    ],
+    /** barang tambahan per kotak: "hari id-item jumlah", mis. "7 toples-nastar 2" */
+    items: ['7 toples-nastar 2', '12 toples-nastar 3'],
+  },
+  /** Hitung Mundur Tahun Baru di alun-alun */
+  hitungMundur: {
+    on: true,
+    /** detik pergantian tahun (WIB, 'YYYY-MM-DD HH:MM') */
+    at: '2027-01-01 00:00',
+    /** hitung mundur tampil sekian menit sebelum `at` */
+    beforeMin: 5,
+    /** pesta kembang api besar sekian menit sesudah `at` */
+    afterMin: 5,
+    /** tahun yang disambut: tampil di layar & dicatat untuk lencana (filter tahun) */
+    tahun: 2027,
+    /** ceria untuk pet yang hadir saat 00:00 */
+    ceria: 15,
+  },
   premium: {
     bundleDiscount: 20,
     bonusMin: 3,
@@ -416,6 +456,9 @@ export const SETTINGS_HELP: Record<keyof Settings, string> = {
   kerja: 'Kerja Sambilan: pet kerja paruh waktu di tempat kampung (Papan Lowongan di peta) lalu pulang membawa gaji, XP, kadang barang bonus, dan cerita lucu. on = buka/tutup (pet yang sedang kerja tetap pulang & gajinya tetap bisa diambil). minutes = 3 pilihan lama kerja dalam MENIT (bawaan 60, 180, 480; perkecil untuk uji), pay & xp = gaji koin & XP Magang untuk tiap pilihan, energi/kenyang = kebutuhan yang berkurang saat pulang, bersih = ikut berkurang khusus tempat kotor (jobs › kotor: kebun & kolam). Selama kerja kebutuhan pet tidak turun dan pet tidak bisa sakit karena dibiarkan; biayanya dikenakan sekali saat pulang. Syarat mulai: energi ≥ minEnergi, kenyang ≥ minKenyang, tidak sakit, tidak tidur, level ≥ jobs › minLevel. maxHoursPerDay = batas jam kerja per hari (shift selesai dihitung penuh, yang dipanggil pulang dihitung lama kerjanya). rankAt = shift selesai per tempat untuk naik ke Karyawan / Senior / Kepala; rankBonusPct = tambahan gaji per pangkat di atas Magang (%). Saat jadi Karyawan pet dapat seragam tempat itu (tidak dijual di toko). Dipanggil pulang: gaji sebanding lama kerja (termasuk bonus pangkat), tanpa bonus barang, tidak dihitung untuk pangkat. ronda = Ronda malam di Pos Ronda: hanya bisa mulai pukul fromHour–toHour jam setempat pemain, lama tetap (minutes), gaji, XP & biaya sendiri. jobs › bonusPct = peluang barang bonus (%), bonusItems = ID item yang mungkin didapat (dipilih acak). stories = cerita pulang kerja per tempat (satu baris satu cerita, {pet} = nama pet).',
   sahabat: 'Sahabat Mungil: hewan kecil yang menemani pet ke rumah, rumah teman, peta & alun-alun (Pondok Sahabat di peta). on = buka/tutup Pondok Sahabat & kegiatan sahabat (sahabat yang sudah dimiliki tetap tampil). Keakraban naik lewat points › makan (Camilan Sahabat, dihitung sekali sehari per sahabat), points › main (ketuk sahabat, dihitung mainPerDay kali sehari per sahabat), dan points › jalan (pergi bareng sahabat aktif: berkunjung ke rumah teman, ke alun-alun, jalan di peta — masing-masing sekali sehari). akrabAt & sejatiAt = keakraban untuk naik ke Akrab (punya trik, duduk di kepala pet saat pet duduk/tidur; sahabat besar Edisi Natal tidak naik ke kepala: Beruang Es jadi bantal saat pet tidur, Rusa Kutup berdiri di samping pet yang duduk/tidur) & Sahabat Sejati (kalung emas, tampil di kartu profil); bawaan ±3 hari & ±2 minggu main teratur. Sahabat tidak pernah sakit, kabur, atau mati: yang dibiarkan hanya tidak naik keakrabannya. kuraPct = peluang (%) kura-kura ikut tersangkut saat dapat ikan di Kolam Pancing (sekali seumur akun). kunang = jam kunang-kunang muncul di halaman (jam setempat pemain, boleh melewati tengah malam). Burung pipit datang sendiri ke Tempat Minum Burung / Sangkar Burung yang dipasang di Halaman. maxResting = sahabat istirahat yang tampil di rumah sekaligus (dekat rumahnya: Kurungan Ayam, Sangkar Burung, Kolam Ikan, ...). Oleh-oleh harian: sahabat aktif membawa satu temuan sekali sehari; gifts = daftar per jenis (satu baris satu id item; "koin" = koin acak giftCoins [min, maks]; baris yang sama boleh diulang supaya lebih sering). Harga Umang-umang, Anak Bebek, Kelinci Mini, Hamster & Landak Mini serta Camilan Sahabat diatur di Item & harga (jenis Sahabat / Camilan Sahabat). Edisi Natal (Beruang Es & Rusa Kutup, 25 Mutiara, Toko Mutiara tab Edisi Spesial & Pondok Sahabat): masa jualnya = Item & harga › Mulai dijual / Berhenti dijual pada item sahabat-beruang & sahabat-rusa (bawaan sampai 6 Januari 2027 23.59 WIB). Sesudahnya keduanya hilang dari toko & dari Album pemain yang belum punya; yang sudah punya tetap menyimpannya selamanya. Oleh-oleh keduanya ada di gifts › beruang & rusa.',
   kuis: 'Cerdas Cermat Kampung (kartu Kuis di Balai Main, bersama Pak Kancil). on = buka/tutup semua mode kuis (Kuis Harian, Cerdas Cermat Bareng, Tantang Teman). KUIS HARIAN: dailyCount = jumlah soal per hari (1–30); levelMix = perbandingan soal mudah, sedang, sulit (bawaan 4/4/2; bila bank tipis, kekurangan diisi level lain); soal yang pemain lihat dalam seenDays hari terakhir dihindari bila masih ada soal lain; set soal tetap sepanjang hari WIB (muat ulang tidak mengacak lagi). timerSec = waktu per soal dalam detik (urutkan & cocokkan dapat 2×; juga dipakai Bareng & Tantang); graceSec = toleransi jaringan: jawaban yang tiba lebih dari timerSec + graceSec sejak soal dikirim dihitung waktu habis (salah). energi = energi pet sekali saat mulai Kuis Harian & Tantang Teman (pet tidak boleh sedang tidur, sakit, atau kerja, sama seperti mini-game lain). HADIAH: coins & xp per jawaban benar; perfectCoins & perfectXp bila semua soal hari itu benar; streak3Coins = bonus saat beruntun 3 hari (dan tiap hari ke-10, 17, ...), streak7Coins & streak7Pearls = bonus tiap kelipatan 7 hari beruntun (beruntun = hari berturut-turut menyelesaikan Kuis Harian). dailyCoinCap = batas koin dari Kuis Harian per hari (per jawaban + bonus; Mutiara tidak termasuk). Pengali koin event ikut berlaku. PAPAN PERINGKAT mingguan (Senin–Minggu WIB, hanya pemain & temannya): points = poin per jawaban benar untuk soal mudah, sedang, sulit; fastBonus = poin tambahan bila menjawab benar di paruh pertama waktu. CERDAS CERMAT BARENG (2–4 pemain, rumah teman & Panggung alun-alun): barengCount = jumlah soal (hanya tipe sekali ketuk); yang pertama benar dapat 3 poin (lonceng), benar lainnya 2, salah 0; barengRevealSec = lama jawaban & penjelasan tampil sebelum soal berikutnya. Hadiah memakai aturan & jatah main bareng (Kunjungan bareng › coop, peringkat 100/60/40/20%); pemain yang menjawab kurang dari 3 soal tanpa hadiah. TANTANG TEMAN: tantangCount = jumlah soal (teman memainkan soal yang SAMA dengan waktu yang sama; lebih banyak benar menang, seri dipecah total waktu menjawab); tantangPerDay = batas main tantangan per pemain per hari; tantangExpireHours = tantangan batal otomatis bila teman belum main. Hadiah koin & XP tantangan memakai pengaturan Duel teman (menang/kalah/seri), dibayar setelah keduanya main. reportsPerDay = batas "Laporkan soal" per pemain per hari. badgeAt = jawaban benar per kategori untuk lencana Si Pintar <Kategori> (mengubahnya ikut mengubah target 8 lencana itu). Soal, statistik, tanda otomatis (benar < 25 % setelah ≥ 30 jawaban, atau ≥ 3 laporan terbuka) & laporan pemain diatur di menu Kuis.',
+  kado: 'Kado di Bawah Pohon (event Natal). on = buka/tutup fitur (kado yang sudah ditaruh tetap bisa dibuka). Semua waktu WIB dengan format YYYY-MM-DD HH:MM. Saat berkunjung ke rumah teman antara from dan until, pemain bisa menaruh satu barang dari tasnya sebagai kado terbungkus (dihitung sebagai "Kirim hadiah" untuk poin event & tugas). Penerima melihat tumpukan kado (jumlah & pengirim) di bawah pohon cemara di halaman rumahnya, tetapi baru bisa membukanya mulai openAt. perPair = kado per pengirim untuk teman yang sama (per musim, musim = tahun dari from); perDay = kado per pengirim per hari. Kado dari musim lalu yang belum dibuka selalu bisa dibuka.',
+  kalender: 'Kalender Kado: kotak hadiah harian di kartu panel Event. on = buka/tutup; start = tanggal kotak pertama (WIB, YYYY-MM-DD); jumlah kotak = jumlah baris rewards (1–31, bawaan 12 = 20–31 Desember). Pemain hanya bisa membuka kotak hari ini (WIB); kotak hari yang terlewat tetap tertutup, sekali buka per pemain per hari. rewards = koin, XP, dan Mutiara tiap kotak (baris #1 = hari pertama). items = barang tambahan, satu baris satu barang dengan format "hari id-item jumlah", mis. "7 toples-nastar 2". Pengali koin event tidak berlaku.',
+  hitungMundur: 'Hitung Mundur Tahun Baru di alun-alun. on = buka/tutup; at = detik pergantian tahun (WIB, YYYY-MM-DD HH:MM). Layar hitung mundur tampil bagi semua yang ada di alun-alun mulai beforeMin menit sebelum at, lalu pesta kembang api besar sampai afterMin menit sesudahnya. Pemain yang benar-benar hadir di alun-alun saat at (dicek server dari kehadiran, bukan dari HP) tercatat sebagai saksi: dapat lencana Saksi Kembang Api (lencana dengan peristiwa saksi_kembangapi dan filter tahun = tahun) dan ceria untuk pet. tahun = tahun yang disambut, tampil di layar & dipakai untuk lencana; ganti bersama at untuk tahun berikutnya (buat lencana baru di menu Tugas dengan filter tahun yang sama).',
   bareng: 'Main bareng: longMult = pengali koin & XP untuk game panjang (Catur, Ludo) di atas hadiah main bareng biasa (Kunjungan bareng › coopCoins / coopXp). Jatah harian tetap sama.',
   account: 'Akun tamu & pindah perangkat. transferCodes = izinkan kode pindah perangkat (sekali pakai, berlaku transferMinutes menit). Ajakan "Simpan progres" untuk pemain tamu muncul setelah nudgeDays hari, atau saat pet mencapai Lv nudgeLevel, punya teman pertama, atau menang duel; bila ditunda muncul lagi setelah nudgeSnoozeDays hari.',
   duel: 'Duel dengan teman (Balap Bakiak, Gasing, Tangkap Layangan): main bareng langsung bila keduanya online, atau tantangan melawan bayangan. Hadiah koin dari sistem (tanpa taruhan) dibayar setelah kedua pemain main; perDay = batas duel per pemain per hari; tantangan yang belum selesai batal otomatis setelah expireHours jam (bawaan 6), dan yang menantang bisa membatalkannya sendiri selama temannya belum main.',

@@ -337,7 +337,7 @@ export default async function socialRoutes(app: FastifyInstance, { db }: { db: D
     const rows = await db.query(
       `select g.id, g.item_id, g.qty, g.message, g.created_at, g.opened_at, u.display_name as from_name
          from gifts g left join users u on u.id = g.from_id
-        where g.to_id = $1 and (g.opened_at is null or g.opened_at > now() - interval '7 days')
+        where g.to_id = $1 and g.kind <> 'kado' and (g.opened_at is null or g.opened_at > now() - interval '7 days')
         order by g.opened_at nulls first, g.created_at desc limit 40`,
       [req.user!.id],
     );
@@ -372,7 +372,7 @@ export default async function socialRoutes(app: FastifyInstance, { db }: { db: D
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) throw bad('invalid', 'Hadiah tidak valid.');
     return db.tx(async (t) => {
-      const g = await t.one<{ item_id: string; qty: number }>(`update gifts set opened_at = now() where id = $1 and to_id = $2 and opened_at is null returning item_id, qty`, [id, me.id]);
+      const g = await t.one<{ item_id: string; qty: number }>(`update gifts set opened_at = now() where id = $1 and to_id = $2 and opened_at is null and kind <> 'kado' returning item_id, qty`, [id, me.id]);
       if (!g) throw bad('opened', 'Hadiah sudah dibuka.');
       await addItem(t, me.id, g.item_id, g.qty);
       return { ok: true, itemId: g.item_id, qty: g.qty, ...(await patch(t, me.id, ['inventory'])) };

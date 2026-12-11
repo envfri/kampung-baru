@@ -3,14 +3,14 @@
   // Rumah tersambung: semua ruangan (kamar, ruang tamu, dapur, kamar mandi, halaman, ...) tampil sekaligus sebagai satu rumah.
   // Pet berjalan antarruangan lewat pintu; kamera mengikuti ruangan pet, bisa digeser/dicubit, atau melihat seluruh rumah.
   import { onDestroy, onMount, tick as svelteTick, untrack } from 'svelte';
-  import { roomMood, premiumMoodSVG, HOUSE_WALL_H, fits, occupied, petSpot, footprint, ROOM_SPOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, isBedItem, mulberry32, photoScene, ALUN_ITEMS, ALUN_NIGHT_ITEMS, ALUN_LAYOUT, ALUN_ROOM, ALUN_W, ALUN_D, SQUARE_ACTS, SQUARE_SNACKS, squareShow, SQUARE_SHOWS, squareNight, pondSeats, paradeAt, paradePoint, PARADE, PARADE_LEN, PARADE_SPEED, PARADE_GAP, keretaAt, keretaCars, keretaSeat, KERETA, BIANGLALA, gondolaAngle, filmAt, FILMS, alunGroundSVG, alunIslandPoly, alunNightSVG, bianglalaBulbsSVG, keretaCarSVG, gondolaPos, BIANG_HUB, ondelSVG, festoonSVG, lampHead, speechSVG, swooshSVG, dustSVG, fireworkSVG, houseLayout, houseLayers, houseCrumbs, houseDraws, houseDrawOrder, houseBounds, houseIso, houseYardSVG, houseYardBounds, skyTime, petMarkup, HOUSE_PET_SCALE, HOUSE_T, BARENG_GAMES, RONDA_SEATS, RONDA_LIFT, rondaNightSVG, LUDO_JOIN_SEAT, LUDO_MAT_SPOTS, type RoomSpot, type HouseRoomArt, type HouseDraw, type HousePlan } from '@kb/shared';
+  import { roomMood, premiumMoodSVG, HOUSE_WALL_H, fits, occupied, petSpot, footprint, ROOM_SPOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, isBedItem, mulberry32, photoScene, ALUN_ITEMS, ALUN_NIGHT_ITEMS, ALUN_LAYOUT, ALUN_ROOM, ALUN_W, ALUN_D, SQUARE_ACTS, SQUARE_SNACKS, SQUARE_EVENT_SNACKS, alunEventItems, squareShow, SQUARE_SHOWS, squareNight, pondSeats, paradeAt, paradePoint, PARADE, PARADE_LEN, PARADE_SPEED, PARADE_GAP, keretaAt, keretaCars, keretaSeat, KERETA, BIANGLALA, gondolaAngle, filmAt, FILMS, alunGroundSVG, alunIslandPoly, alunNightSVG, bianglalaBulbsSVG, keretaCarSVG, gondolaPos, BIANG_HUB, ondelSVG, festoonSVG, lampHead, speechSVG, swooshSVG, dustSVG, fireworkSVG, houseLayout, houseLayers, houseCrumbs, houseDraws, houseDrawOrder, houseBounds, houseIso, houseYardSVG, houseYardBounds, skyTime, petMarkup, HOUSE_PET_SCALE, HOUSE_T, BARENG_GAMES, RONDA_SEATS, RONDA_LIFT, rondaNightSVG, LUDO_JOIN_SEAT, LUDO_MAT_SPOTS, type RoomSpot, type HouseRoomArt, type HouseDraw, type HousePlan } from '@kb/shared';
   import { H, enterHouse, leaveHouse, bubble as hbubble, emote as hemote, ACT_SAY, SQUARE, takePhoto } from '../lib/house.svelte';
   import { startGame, inGameNow, BG } from '../lib/bareng.svelte';
   import { EMOTE_ICON } from '../lib/houseArt';
   import { api, ApiError, rid } from '../lib/api';
-  import { G, items, item, wearItems, run, post, fx, toast, fail, merge, activeDecor, curRoom, effText, petLook, isSleeping, setSleep, sayLine, settings, serverNow, movePlanRoom, setMirror } from '../lib/game.svelte';
+  import { G, items, item, wearItems, run, post, fx, toast, fail, merge, activeDecor, activeDecors, curRoom, effText, petLook, isSleeping, setSleep, sayLine, settings, serverNow, movePlanRoom, setMirror } from '../lib/game.svelte';
   import { sfx } from '../lib/sfx';
-  import { ALUN, PREVIEW, localNow, tzMin, type RideKind } from '../lib/alun.svelte';
+  import { ALUN, PREVIEW, localNow, tzMin, hitungPhaseNow, type RideKind } from '../lib/alun.svelte';
   import { JP, type JepretSnap, type JepretPet } from '../lib/jepret.svelte';
   import { working, gajiWaiting, petFree } from '../lib/kerja.svelte';
   import { buddyMarkup, buddyRestPose, buddyScale, buddyHead, SAHABAT_INFO, PIPIT_SPOTS, isSahabatSp, type SahabatSp } from '@kb/shared';
@@ -42,8 +42,9 @@
     const c = curRoom();
     return c ? [c] : [];
   });
-  // malam (19–22): layar terbentang, proyektor & tikar nonton muncul
-  const itemMap = $derived<Record<string, any>>(square ? { ...Object.fromEntries(items()), ...ALUN_ITEMS, ...(layarOn ? ALUN_NIGHT_ITEMS : {}) } : Object.fromEntries(items()));
+  // malam (19–22): layar terbentang, proyektor & tikar nonton muncul; event: cemara Natal menggantikan air mancur, gerobak jagung bakar Malam Tahun Baru
+  const evDecorKey = $derived([...activeDecors()].sort().join(','));
+  const itemMap = $derived<Record<string, any>>(square ? { ...Object.fromEntries(items()), ...ALUN_ITEMS, ...(layarOn ? ALUN_NIGHT_ITEMS : {}), ...alunEventItems(evDecorKey.split(',')) } : Object.fromEntries(items()));
   const itemOf = (id: string | undefined) => (id ? itemMap[id] ?? item(id) : undefined);
   /** ruangan yang sedang diatur (mode Atur) */
   const editId = $derived<string | null>(mode === 'home' && G.edit ? curRoom()?.id ?? '' : null);
@@ -259,12 +260,15 @@
   onMount(() => { const t = setInterval(() => { sky = skyTime(new Date().getHours()); }, 60_000); return () => clearInterval(t); });
   /** pekarangan tampil di rumah sendiri & rumah teman (tidak saat mengatur denah: ruangan bisa terpisah-pisah) */
   const showYard = $derived(!square && !planning);
-  // satu string SVG: dibuat ulang hanya bila letak ruangan berubah atau siang ↔ malam
+  /** Natal: cemara hias di pekarangan (selama event Natal, atau selama masih ada kado yang belum dibuka) + kotak kado di bawahnya */
+  const yardKado = $derived(mode === 'visit' ? Number(G.visit?.kado?.under ?? 0) : mode === 'home' ? Number(G.me?.akhir?.kado?.unopened ?? 0) : 0);
+  const yardTree = $derived(!square && (activeDecors().has('natal') || yardKado > 0));
+  // satu string SVG: dibuat ulang hanya bila letak ruangan berubah, siang ↔ malam, atau cemara/kado berubah
   let yardKey = '', yardStr = '';
   const yardHtml = $derived.by(() => {
     if (!showYard) return '';
-    const k = `${plan.sig}|${sky === 'malam'}`;
-    if (k !== yardKey) { yardKey = k; yardStr = houseYardSVG(plan, sky === 'malam'); }
+    const k = `${plan.sig}|${sky === 'malam'}|${yardTree}|${yardKado}`;
+    if (k !== yardKey) { yardKey = k; yardStr = houseYardSVG(plan, sky === 'malam', yardTree ? { tree: true, kado: yardKado } : undefined); }
     return yardStr;
   });
   /** batas pandang kamera: pekarangan (bila tampil) atau rumah saja */
@@ -1044,6 +1048,7 @@
       H.actReq = null;
       if (!square) return doVisitAct(q.kind, q.itemId);
       if (q.kind === 'joget') return doJoget();
+      if (q.kind === 'terompet') return doTerompet();
       // dari daftar Main di bar alun-alun: "<aksi>@<indeks benda>"
       const [act, idx] = String(q.kind).split('@');
       const t: Target = { room: ALUN_ROOM, index: Number(idx) };
@@ -1662,7 +1667,8 @@
       // alun-alun: aksi tetap per benda (lihat SQUARE_ACTS)
       const key = it?.art?.type === 'builtin' ? it.art.key : '';
       return (SQUARE_ACTS[key] ?? []).map((a) => {
-        if (a.id === 'jajan' && it && SQUARE_SNACKS[it.id]) return { ...a, name: `Jajan ${SQUARE_SNACKS[it.id].name}`, note: `${SQUARE_SNACKS[it.id].coins} koin`, item: it.id };
+        const sn = it ? SQUARE_SNACKS[it.id] ?? SQUARE_EVENT_SNACKS[it.id] : undefined;
+        if (a.id === 'jajan' && it && sn) return { ...a, name: `Jajan ${sn.name}`, note: `${sn.coins} koin`, item: it.id };
         if (a.id === 'nonton' && show && !show.playing) return { ...a, off: true, note: `${show.next.name} mulai ${Math.max(1, Math.ceil((show.until - serverNow()) / 1000))} dtk lagi` };
         if (a.id === 'nonton' && show) return { ...a, note: `Sedang tampil: ${show.name}` };
         const now = clockMs();
@@ -2014,6 +2020,25 @@
       toast(`${r.crowd >= 3 ? `Joget bareng ${r.crowd} pet! ` : ''}${r.rewarded ? `+${r.coins} koin` : 'Asyik!'}`, 'good');
       if (r.coins) sfx.coin();
     }
+  }
+
+  /** Malam Tahun Baru: tiup terompet kertas (semua orang di alun-alun melihat), ceria sekali sehari */
+  async function doTerompet() {
+    if (!square || !live) return;
+    if (acting || G.busy) { toast(`${G.me.pet.name} masih asyik. Tiup terompet sebentar lagi, ya.`); return; }
+    halt();
+    acting = true;
+    pose = { pose: 'lihat', prop: 'terompet', lift: 0 };
+    queueMicrotask(place);
+    hbubble(H.me || 'me', { text: ACT_SAY.terompet }, 2400);
+    const r: any = await run(() => api.post('/api/square/act', { kind: 'terompet' }));
+    for (let i = 0; i < 2; i++) { if (!alive) return; fx('notes'); await sleep(1000); }
+    if (!alive) return;
+    pose = null;
+    queueMicrotask(place);
+    acting = false;
+    scheduleIdle();
+    if (r) toast(r.rewarded ? `Tet-teret! +${r.ceria} ceria` : 'Tet-teret-teret!', 'good');
   }
 
   // pengisi acara di panggung (pet kampung) sesuai acara yang sedang tampil (8 acara, 3 pengisi; yang baru hanya properti & pose)
@@ -2502,6 +2527,14 @@
     { l: 28, t: 16, r: 46, c1: '#FFD36E', c2: '#FFF6D8', n: 16, d: 0 }, { l: 12, t: 28, r: 32, c1: '#FF8FB8', c2: '#FFE1EC', n: 14, d: 0.7 },
     { l: 72, t: 14, r: 38, c1: '#7FE3F2', c2: '#E6FBFF', n: 18, d: 1.3 }, { l: 86, t: 30, r: 26, c1: '#9BE07A', c2: '#F0FFE6', n: 12, d: 0.4 }, { l: 50, t: 9, r: 30, c1: '#FFB36B', c2: '#FFF1DE', n: 12, d: 1.9 },
   ].map((f) => ({ ...f, h: fireworkSVG(f.r, f.c1, f.c2, f.n) }));
+  /** Hitung Mundur Tahun Baru: pesta kembang api besar sesudah detik pergantian tahun (fase dihitung tiap detik dari jam server perkiraan) */
+  const pesta = $derived(square && hitungPhaseNow(ALUN.hitung, G.now)?.phase === 'pesta');
+  const FW_BIG = [
+    { l: 18, t: 14, r: 58, c1: '#FFD36E', c2: '#FFF6D8', n: 20, d: 0 }, { l: 50, t: 10, r: 66, c1: '#FF8FB8', c2: '#FFE1EC', n: 22, d: 0.5 },
+    { l: 82, t: 15, r: 56, c1: '#7FE3F2', c2: '#E6FBFF', n: 20, d: 1.0 }, { l: 34, t: 28, r: 44, c1: '#9BE07A', c2: '#F0FFE6', n: 16, d: 1.5 },
+    { l: 68, t: 30, r: 46, c1: '#FFB36B', c2: '#FFF1DE', n: 16, d: 0.25 }, { l: 8, t: 34, r: 34, c1: '#C9A7FF', c2: '#F3EBFF', n: 14, d: 1.85 },
+    { l: 92, t: 36, r: 34, c1: '#FFD36E', c2: '#FFFFFF', n: 14, d: 0.8 }, { l: 50, t: 38, r: 38, c1: '#7FE3F2', c2: '#FFFFFF', n: 14, d: 2.2 },
+  ].map((f) => ({ ...f, h: fireworkSVG(f.r, f.c1, f.c2, f.n) }));
 
   /* ---------------- mandi: gosok sabun lalu bilas ---------------- */
 
@@ -2963,8 +2996,11 @@
       const need = behind.map((e) => (e.classList.contains('furn') ? 0.5 : 0.25));
       for (const c of cans) {
         const r = c.getBoundingClientRect();
+        // kanopi hias (pohon cemara alun-alun) hanya mengalah pada pet/orang, tidak pada benda diam
+        const hias = c.classList.contains('hias');
         let hide = false;
         for (let i = 0; i < behind.length && !hide; i++) {
+          if (hias && need[i] > 0.25) continue;
           const q = rects[i];
           const ix = Math.min(q.right, r.right) - Math.max(q.left, r.left), iy = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top);
           // tertutup cukup banyak dan digambar sebelum pohon (= di belakangnya)
@@ -3124,7 +3160,8 @@
 <svelte:window onkeydown={key} onpointermove={onPointer} onpointerup={onUp} onpointercancel={onUp} />
 <div class="roomwrap" class:alun={square} class:sky={!square || nightSq} data-sky={square ? skyTime(hm.h) : sky} bind:this={wrapEl} bind:clientWidth={vw} bind:clientHeight={vh} onscroll={() => { if (wrapEl && (wrapEl.scrollLeft || wrapEl.scrollTop)) { wrapEl.scrollLeft = 0; wrapEl.scrollTop = 0; } }}>
   {#if !square}<div class="hills" aria-hidden="true"></div><div class="orb" aria-hidden="true"></div><div class="cloud c1" aria-hidden="true"></div><div class="cloud c2" aria-hidden="true"></div>{:else if nightSq}<div class="orb" aria-hidden="true"></div>{/if}
-  {#if fireworks}<div class="fwk" aria-hidden="true">{#each FW as f}<svg class="fwb" viewBox="-70 -70 140 140" style="left:{f.l}%;top:{f.t}%;width:{f.r * 2.8}px;animation-delay:{f.d}s">{@html f.h}</svg>{/each}</div>{/if}
+  {#if pesta}<div class="fwk big" aria-hidden="true">{#each FW_BIG as f}<svg class="fwb" viewBox="-70 -70 140 140" style="left:{f.l}%;top:{f.t}%;width:{f.r * 2.8}px;animation-delay:{f.d}s">{@html f.h}</svg>{/each}</div>
+  {:else if fireworks}<div class="fwk" aria-hidden="true">{#each FW as f}<svg class="fwb" viewBox="-70 -70 140 140" style="left:{f.l}%;top:{f.t}%;width:{f.r * 2.8}px;animation-delay:{f.d}s">{@html f.h}</svg>{/each}</div>{/if}
   <svg bind:this={svgEl} class="room" class:mirror={mirrored} class:walking class:acting={!!pose} class:home={homeLive} class:fasilitas={mode === 'visit' && G.visit?.facility?.on !== false} class:bathing={mode === 'home' && !!G.bath} class:soap={G.bath?.tool === 'sabun'} class:scoop={G.bath?.tool === 'gayung'}
     class:mangap={mouthOpen || chewing} class:chew={chewing} class:asleep class:editing={mode === 'home' && G.edit}
     {viewBox} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label} onclick={click} onpointerdown={down}>
@@ -3259,6 +3296,7 @@
   .roomwrap.sky.alun[data-sky='malam'] { --s1: #283853; --s2: #4D79A3; --s3: #719EC1; }
   .fwk { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
   .fwb { position: absolute; height: auto; transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: fwburst 2.6s ease-out infinite; }
+  .fwk.big .fwb { animation-duration: 2.3s; max-width: 46vw; }
   @keyframes fwburst { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 12% { opacity: 1; } 55% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -38%) scale(1.12); opacity: 0; } }
   @keyframes derap { from { transform: translateY(0); } to { transform: translateY(-10px); } }
   @keyframes silat { from { transform: rotate(-4deg); } to { transform: rotate(5deg) translateY(-6px); } }

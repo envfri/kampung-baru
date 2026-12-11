@@ -39,10 +39,27 @@ export const REPO_URL = 'https://github.com/envfri/kampung-baru';
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.51.0',
+    date: '2026-12-11',
+    title: 'Natal di Kampung & Malam Tahun Baru',
+    summary: 'Kampung berhias lampu dan salju tipis untuk Natal, kado di bawah pohon teman, Kalender Kado harian, dan hitung mundur bersama menuju 2027 di alun-alun.',
+    items: [
+      { kind: 'baru', text: 'Event Natal di Kampung (20–27 Desember): lampu kelap-kelip dan salju tipis di seluruh kampung, pohon cemara berhias menggantikan air mancur alun-alun, dan koin ×1,2. Kumpulkan Kado dari kirim hadiah, berkunjung, hadiah harian, Main Bareng, dan Kuis Harian untuk Syal Rajut Natal, Pohon Cemara Hias, Toples Nastar, dan 5 Mutiara.', player: true },
+      { kind: 'baru', text: 'Kado di Bawah Pohon: saat berkunjung ke rumah teman (20 Desember – 25 Desember pukul 06.00 WIB), taruh satu barang dari tasmu sebagai kado terbungkus di bawah pohon cemaranya. Temanmu melihat tumpukan kado dan pengirimnya, tetapi baru bisa membukanya mulai 25 Desember pukul 06.00 WIB. Satu kado per teman, paling banyak 5 kado sehari.', player: true },
+      { kind: 'baru', text: 'Kalender Kado (20–31 Desember): satu kotak hadiah per hari di panel Event. Kotak ke-7 dan ke-12 berisi hadiah lebih besar, kotak terakhir ada 2 Mutiara. Kotak hari yang terlewat tetap tertutup, jadi jangan lupa buka tiap hari.', player: true },
+      { kind: 'baru', text: 'Event Malam Tahun Baru (28 Desember – 3 Januari): kembang api di langit kampung, koin ×1,25, gerobak Jagung Bakar di alun-alun, dan tiup terompet bareng semua yang ada di alun-alun. Hadiah event baru: Terompet Kertas.', player: true },
+      { kind: 'baru', text: 'Hitung Mundur 2027 di alun-alun: layar hitung mundur muncul pukul 23.55 WIB tanggal 31 Desember, lalu pesta kembang api besar. Yang hadir di alun-alun tepat pukul 00.00 dapat lencana Saksi Kembang Api 2027 (+2 Mutiara) dan pet jadi ceria.', player: true },
+      { kind: 'baru', text: 'Lencana baru: Pemberi Kado (taruh 5 kado di rumah teman) dan Rajin Buka Kalender (buka 7 kotak Kalender Kado).', player: true },
+      { kind: 'ubah', text: 'Admin: Pengaturan › Kado di Bawah Pohon, Kalender Kado (hadiah tiap kotak & barang tambahan), dan Hitung Mundur Tahun Baru, dengan waktu WIB format TTTT-BB-HH JJ:MM. Pengaturan berisi teks kini diedit di kotak teks biasa. Event natal-2026 & tahunbaru-2026 ada di menu Event (tanggal, poin, hadiah bisa diubah); template Natal baru, sumber poin baru Selesaikan Main Bareng & Selesaikan Kuis Harian; notifikasi baru "Dapat kado di bawah pohon".' },
+      { kind: 'ubah', text: 'Teknis: paket konten 26 (seed-akhirtahun.ts, pack_akhirtahun): 4 barang hadiah, 2 event, 3 lencana; migrasi 035_akhirtahun.sql (gifts.kind/season, kalender_claims, countdown_witness); GET/POST /api/kado, /api/kado/:id/open, /api/kalender, /api/kalender/buka; aksi alun-alun terompet & jajan; saksi hitung mundur dicek server dari kehadiran di alun-alun. Shared akhirtahun.ts & art-akhirtahun.ts; dekorasi event natal. Uji baru: akhirtahun.test.ts, e2e-akhirtahun.' },
+    ],
+  },
+  {
     version: '0.50.0',
     date: '2026-12-11',
     title: 'Ajak Teman Baru & Promo Akhir Tahun',
     summary: 'Ajak teman baru main BUPI dan dapat +5 Mutiara untuk tiap teman, plus diskon barang Mutiara sepanjang Desember.',
+    commits: ['9ede63f'],
     items: [
       { kind: 'baru', text: 'Ajak Teman Baru (12–31 Desember): bagikan kode atau link undanganmu dari menu Teman. Untuk tiap teman BARU yang daftar lewat kodemu, kamu dapat +5 Mutiara setelah pet-nya Lv 3 dan ia main di 2 hari berbeda. Paling banyak 10 teman berhadiah (50 Mutiara).', player: true },
       { kind: 'baru', text: 'Teman yang datang lewat undangan langsung dapat hadiah sambutan 150 koin + Topi Pesta Emas. Kode bisa dipakai lewat link atau diketik di menu Teman paling lambat 7 hari setelah daftar.', player: true },
