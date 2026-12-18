@@ -84,9 +84,11 @@ export const G = $state({
 /** Kabar kampung: id pengumuman yang sudah dilihat di HP ini (titik di tombol Kabar bila ada yang belum dibaca) */
 export const NEWS = $state({ seen: ((): number[] => { try { const v = JSON.parse(localStorage.getItem('kb-news-seen') ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })() });
 export const newsUnseen = () => (G.me?.announcements ?? []).some((a: any) => !NEWS.seen.includes(a.id));
+/** dipanggil dari $effect panel Kabar: hanya menulis NEWS.seen (tidak membacanya) supaya efeknya tidak berulang */
 export function markNewsSeen() {
-  NEWS.seen = (G.me?.announcements ?? []).map((a: any) => a.id);
-  try { localStorage.setItem('kb-news-seen', JSON.stringify(NEWS.seen)); } catch { /* abaikan */ }
+  const ids: number[] = (G.me?.announcements ?? []).map((a: any) => a.id);
+  NEWS.seen = ids;
+  try { localStorage.setItem('kb-news-seen', JSON.stringify(ids)); } catch { /* abaikan */ }
 }
 
 let itemsCache: { v: string; map: Map<string, CatalogItem> } | null = null;
