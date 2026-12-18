@@ -158,7 +158,8 @@ try {
 
   /* ---------- 6. Pondok Sahabat di peta ---------- */
   await walkMap(A, 'pondok');
-  check(await A.p.locator('svg.map g.pbaru').count() === 1, '390: lencana BARU di Pondok Sahabat');
+  // (g.pbaru juga dipakai label diskon Toko Mutiara saat ada promo: yang dihitung hanya yang bertulisan BARU)
+  check(await A.p.locator('svg.map g.pbaru:has-text("BARU")').count() === 1, '390: lencana BARU di Pondok Sahabat');
   check(await A.p.locator('svg.map .mapbud.sp-ayam').count() === 1, '390: sahabat ikut di peta');
   const pond = await rect(A.p, '.loc[data-loc="pondok"]');
   check(!!pond && pond.w > 40 && pond.r <= 390 * 3, '390: Pondok Sahabat tergambar di peta');
@@ -174,7 +175,7 @@ try {
   check(await A.p.locator('.sheet[aria-label="Pondok Sahabat"]').count() === 1, '390: sampai di Pondok Sahabat → panel Pondok terbuka');
   await W(800);
   check((await state(A)).jalan.peta === true, 'server: jalan-jalan keliling kampung bareng sahabat dihitung');
-  check(await A.p.locator('svg.map g.pbaru').count() === 0, '390: lencana BARU hilang setelah Pondok dibuka');
+  check(await A.p.locator('svg.map g.pbaru:has-text("BARU")').count() === 0, '390: lencana BARU hilang setelah Pondok dibuka');
   await shot(A, '06-pondok-panel');
   check(await noOverflow(A.p), '390: panel Pondok di dalam layar');
   // camilan & adopsi koin
@@ -190,12 +191,14 @@ try {
   check(await A.p.locator('.sheet .bud:has-text("Umang-umang")').count() === 1, '390: sesudah adopsi, sahabat baru tampil di Sahabatku');
   await A.p.getByRole('tab', { name: 'Pondok' }).click(); await W(300);
   const kl = A.p.locator('.sheet .card:has(b:text-is("Kelinci Mini")) .btn').last();
+  // harga yang tertulis di tombol (bisa lebih murah saat ada promo Mutiara, mis. Diskon Akhir Tahun)
+  const klPrice = Number(((await kl.innerText()).match(/\d+/) ?? ['12'])[0]);
   await kl.click(); await W(200); await kl.click();
   await waitToast(A.p, /Kelinci/);
   await W(600);
   const me1 = await api(A, '/api/me');
   check(me1.wallet.coin === coin0 - 25 - 250, `server: koin terpotong 25 + 250 (${coin0} → ${me1.wallet.coin})`);
-  check(me1.wallet.pearl === w0.pearl - 12, `server: Mutiara terpotong 12 untuk kelinci (${w0.pearl} → ${me1.wallet.pearl})`);
+  check(me1.wallet.pearl === w0.pearl - klPrice, `server: Mutiara terpotong ${klPrice} (harga di tombol) untuk kelinci (${w0.pearl} → ${me1.wallet.pearl})`);
   check(me1.inventory['camilan-sahabat'] === 5, 'Tas: 5 Camilan Sahabat');
   st = await state(A);
   check(['ayam', 'umang', 'kelinci'].every((sp) => st.list.some((x) => x.sp === sp)) && st.list.filter((x) => x.active).length === 1, 'server: 3 sahabat, satu yang aktif');

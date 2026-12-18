@@ -21,6 +21,9 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'GAGAL'} ${msg}`); if 
 const NATAL = { beruang: 'sahabat-beruang', rusa: 'sahabat-rusa' };
 const UNTIL = '2027-01-06T16:59:59.000Z';
 const adm = await request.newContext({ baseURL: BASE });
+/** barang Edisi Natal masih berlabel "Baru" di server ini? (urutan & tab yang terbuka bergantung padanya) */
+let edisiBaruV;
+const edisiBaru = async () => (edisiBaruV ??= ((await (await adm.get('/api/catalog')).json()).items ?? []).some((i) => /^sahabat-(beruang|rusa)$/.test(i.id) && Number(i.new_until) > Date.now()));
 check((await adm.post('/api/admin/login', { data: ADMIN })).ok(), 'admin masuk');
 /** ubah item lewat admin (PUT memakai seluruh isian item) */
 async function adminEdit(id, patch) {
@@ -81,7 +84,9 @@ async function openMutiara(pl) {
 async function checkEdisiTab(pl, tag) {
   const p = pl.p;
   const on = await p.locator('.shop .tabbar button.edtab.on').count();
-  check(on === 1, `${tag}: Toko Mutiara langsung terbuka di tab Edisi Spesial (barang edisi terbaru)`);
+  // tab Edisi hanya terbuka langsung selama barang edisinya masih "Baru" (14 hari sejak dipasang di server ini)
+  if (await edisiBaru()) check(on === 1, `${tag}: Toko Mutiara langsung terbuka di tab Edisi Spesial (barang edisi terbaru)`);
+  else console.log(`lewat ${tag}: Edisi Natal sudah tidak "Baru" di server ini, tab Edisi tidak dibuka otomatis`);
   if (!on) { await p.click('.shop .tabbar button.edtab').catch(() => {}); await W(600); }
   const ban = await p.locator('.shop .natban').innerText().catch(() => '');
   check(/Edisi Natal/.test(ban) && /Beruang Es/.test(ban) && /Rusa Kutup/.test(ban) && /6 Januari/.test(ban), `${tag}: spanduk Edisi Natal menyebut kedua sahabat & batas jual ("${ban.replace(/\n/g, ' ').slice(0, 90)}…")`);
@@ -91,7 +96,8 @@ async function checkEdisiTab(pl, tag) {
   check(cards.every((c) => /Sahabat besar · ✦/.test(c.sub)), `${tag}: kartu menyebut efeknya ("${cards.map((c) => c.sub).join(' / ')}")`);
   check(cards.every((c) => c.inside) && await noOverflow(p, '.shop .panel'), `${tag}: kartu di dalam layar`);
   const names = await p.evaluate(() => [...document.querySelectorAll('.shop .grid .card .name')].map((n) => n.textContent));
-  check(names.slice(0, 2).sort().join() === 'Beruang Es,Rusa Kutup', `${tag}: sahabat Edisi Natal (terbaru) di urutan teratas tab (${names.slice(0, 3).join(', ')}, …)`);
+  if (await edisiBaru()) check(names.slice(0, 2).sort().join() === 'Beruang Es,Rusa Kutup', `${tag}: sahabat Edisi Natal (terbaru) di urutan teratas tab (${names.slice(0, 3).join(', ')}, …)`);
+  else check(names.includes('Beruang Es') && names.includes('Rusa Kutup'), `${tag}: sahabat Edisi Natal ada di tab Edisi (${names.slice(0, 3).join(', ')}, …)`);
   return cards;
 }
 

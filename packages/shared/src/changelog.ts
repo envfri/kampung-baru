@@ -39,9 +39,28 @@ export const REPO_URL = 'https://github.com/envfri/kampung-baru';
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.52.0',
+    date: '2026-12-18',
+    title: 'Kampung Berhias Natal & Tahun Baru',
+    summary: 'Pohon kado kini ada di ruanganmu, Kabar kampung punya tombol langsung ke tujuan, dua set Mutiara baru, pakaian rajut & pesta, dan suasana Natal–Tahun Baru di seluruh kampung.',
+    items: [
+      { kind: 'baru', text: 'Pohon kado di dalam rumah: selama Natal, pohon cemara dengan kado dari teman berdiri di sudut ruangan yang sedang kamu lihat. Ketuk pohonnya untuk melihat & membuka kado; saat berkunjung, ketuk pohon teman untuk menaruh kado. Sudah punya Pohon Cemara Hias atau Pohon Cemara Besar? Kadonya ditumpuk di depan pohonmu sendiri.', player: true },
+      { kind: 'baru', text: 'Set Natal Hangat di Toko Mutiara: Pohon Cemara Besar, Sofa Rajut, Meja Kue Natal (ambil Kue Putri Salju 2× sehari), Karpet Rajut Kepingan Salju, Lentera Salju, dan Dinding Kepingan Salju. Pasang 3 barangnya untuk suasana salju turun pelan & lampu kelap-kelip.', player: true },
+      { kind: 'baru', text: 'Set Malam Tahun Baru di Toko Mutiara: Jam Hitung Mundur, Meja Pesta, Rangkaian Balon Emas, Bola Disko Kampung, Tirai Lampu Bintang, dan Lantai Konfeti Emas. Pasang 3 barangnya untuk kembang api kecil & kertas warna-warni di ruanganmu.', player: true },
+      { kind: 'baru', text: 'Pakaian baru di Butik Benang: Kupluk Pompom Salju & Sweter Kepingan Salju (padu-padan Rajut Salju), Topi Kerucut Rumbai & Kacamata Kembang Api (Pesta Kembang Api). Di Pasar Pagi ada Kue Putri Salju.', player: true },
+      { kind: 'baru', text: 'Kabar kampung: kabar kini punya tombol yang langsung membawamu ke tujuannya (Toko Mutiara, kado, alun-alun, dan lainnya), dan tombol Kabar diberi titik saat ada kabar baru. Jadwal kabar akhir tahun sudah disiapkan sampai Tahun Baru.', player: true },
+      { kind: 'baru', text: 'Pengingat: notifikasi saat kado di bawah pohonmu sudah bisa dibuka (25 Desember pukul 06.00 WIB), dan 20 menit sebelum Hitung Mundur 2027 di alun-alun dimulai.', player: true },
+      { kind: 'baru', text: 'Suasana musim: penjaga toko memakai kupluk & syal saat Natal dan topi pesta saat Tahun Baru dengan sapaan musiman, pet sesekali berceloteh tentang Natal & tahun baru, lampu kecil menghiasi menu bawah, dan halaman depan ikut berhias.', player: true },
+      { kind: 'perbaikan', text: 'Hitung mundur kado tidak lagi menampilkan "23 jam 60 mnt".', player: true },
+      { kind: 'ubah', text: 'Admin: Pengumuman punya Tujuan tombol (pilihan tujuan dalam game) & Teks tombol, dan waktu berhenti harus sesudah waktu mulai; 6 pengumuman akhir tahun terjadwal dipasang sekali (bisa diubah/dihapus). Pusat notifikasi: "Kado di bawah pohon bisa dibuka" & "Pengingat Hitung Mundur Tahun Baru". Pengaturan › speech: celetukan natal, jelangtahun, tahunbaru.' },
+      { kind: 'ubah', text: 'Teknis: migrasi 036_kabar.sql (announcements.url/cta); seed-kabar.ts (pack_kabar_2026, hanya bila tanggal belum lewat); pengingat akhirReminders di pekerja latar (sekali per kunci di settings); /api/config.musim; shared kabar.ts, musim.ts; paket konten 27 (seed-musim.ts, pack_musim27, art-musim.ts): 17 barang, 2 set premium bersuasana, 9 aktivitas mebel. Uji baru: kabar.test.ts, musim.test.ts, e2e-musim; e2e Natal & Sahabat tidak lagi bergantung tanggal (promo & label Baru).' },
+    ],
+  },
+  {
     version: '0.51.0',
     date: '2026-12-11',
     title: 'Natal di Kampung & Malam Tahun Baru',
+    commits: ['a01d8d3', '226480e'],
     summary: 'Kampung berhias lampu dan salju tipis untuk Natal, kado di bawah pohon teman, Kalender Kado harian, dan hitung mundur bersama menuju 2027 di alun-alun.',
     items: [
       { kind: 'baru', text: 'Event Natal di Kampung (20–27 Desember): lampu kelap-kelip dan salju tipis di seluruh kampung, pohon cemara berhias menggantikan air mancur alun-alun, dan koin ×1,2. Kumpulkan Kado dari kirim hadiah, berkunjung, hadiah harian, Main Bareng, dan Kuis Harian untuk Syal Rajut Natal, Pohon Cemara Hias, Toples Nastar, dan 5 Mutiara.', player: true },

@@ -4,6 +4,29 @@ Semua perubahan BUPI. Versi mengikuti [semver](https://semver.org/lang/id/): fit
 
 > Berkas ini dibuat dari `packages/shared/src/changelog.ts` dengan `npm run changelog`. Jangan diedit langsung.
 
+## 0.52.0 · 2026-12-18 · Kampung Berhias Natal & Tahun Baru
+
+_Pohon kado kini ada di ruanganmu, Kabar kampung punya tombol langsung ke tujuan, dua set Mutiara baru, pakaian rajut & pesta, dan suasana Natal–Tahun Baru di seluruh kampung._
+
+### Baru
+
+- Pohon kado di dalam rumah: selama Natal, pohon cemara dengan kado dari teman berdiri di sudut ruangan yang sedang kamu lihat. Ketuk pohonnya untuk melihat & membuka kado; saat berkunjung, ketuk pohon teman untuk menaruh kado. Sudah punya Pohon Cemara Hias atau Pohon Cemara Besar? Kadonya ditumpuk di depan pohonmu sendiri. _(pemain)_
+- Set Natal Hangat di Toko Mutiara: Pohon Cemara Besar, Sofa Rajut, Meja Kue Natal (ambil Kue Putri Salju 2× sehari), Karpet Rajut Kepingan Salju, Lentera Salju, dan Dinding Kepingan Salju. Pasang 3 barangnya untuk suasana salju turun pelan & lampu kelap-kelip. _(pemain)_
+- Set Malam Tahun Baru di Toko Mutiara: Jam Hitung Mundur, Meja Pesta, Rangkaian Balon Emas, Bola Disko Kampung, Tirai Lampu Bintang, dan Lantai Konfeti Emas. Pasang 3 barangnya untuk kembang api kecil & kertas warna-warni di ruanganmu. _(pemain)_
+- Pakaian baru di Butik Benang: Kupluk Pompom Salju & Sweter Kepingan Salju (padu-padan Rajut Salju), Topi Kerucut Rumbai & Kacamata Kembang Api (Pesta Kembang Api). Di Pasar Pagi ada Kue Putri Salju. _(pemain)_
+- Kabar kampung: kabar kini punya tombol yang langsung membawamu ke tujuannya (Toko Mutiara, kado, alun-alun, dan lainnya), dan tombol Kabar diberi titik saat ada kabar baru. Jadwal kabar akhir tahun sudah disiapkan sampai Tahun Baru. _(pemain)_
+- Pengingat: notifikasi saat kado di bawah pohonmu sudah bisa dibuka (25 Desember pukul 06.00 WIB), dan 20 menit sebelum Hitung Mundur 2027 di alun-alun dimulai. _(pemain)_
+- Suasana musim: penjaga toko memakai kupluk & syal saat Natal dan topi pesta saat Tahun Baru dengan sapaan musiman, pet sesekali berceloteh tentang Natal & tahun baru, lampu kecil menghiasi menu bawah, dan halaman depan ikut berhias. _(pemain)_
+
+### Perubahan
+
+- Admin: Pengumuman punya Tujuan tombol (pilihan tujuan dalam game) & Teks tombol, dan waktu berhenti harus sesudah waktu mulai; 6 pengumuman akhir tahun terjadwal dipasang sekali (bisa diubah/dihapus). Pusat notifikasi: "Kado di bawah pohon bisa dibuka" & "Pengingat Hitung Mundur Tahun Baru". Pengaturan › speech: celetukan natal, jelangtahun, tahunbaru.
+- Teknis: migrasi 036_kabar.sql (announcements.url/cta); seed-kabar.ts (pack_kabar_2026, hanya bila tanggal belum lewat); pengingat akhirReminders di pekerja latar (sekali per kunci di settings); /api/config.musim; shared kabar.ts, musim.ts; paket konten 27 (seed-musim.ts, pack_musim27, art-musim.ts): 17 barang, 2 set premium bersuasana, 9 aktivitas mebel. Uji baru: kabar.test.ts, musim.test.ts, e2e-musim; e2e Natal & Sahabat tidak lagi bergantung tanggal (promo & label Baru).
+
+### Perbaikan
+
+- Hitung mundur kado tidak lagi menampilkan "23 jam 60 mnt". _(pemain)_
+
 ## 0.51.0 · 2026-12-11 · Natal di Kampung & Malam Tahun Baru
 
 _Kampung berhias lampu dan salju tipis untuk Natal, kado di bawah pohon teman, Kalender Kado harian, dan hitung mundur bersama menuju 2027 di alun-alun._
@@ -21,6 +44,8 @@ _Kampung berhias lampu dan salju tipis untuk Natal, kado di bawah pohon teman, K
 
 - Admin: Pengaturan › Kado di Bawah Pohon, Kalender Kado (hadiah tiap kotak & barang tambahan), dan Hitung Mundur Tahun Baru, dengan waktu WIB format TTTT-BB-HH JJ:MM. Pengaturan berisi teks kini diedit di kotak teks biasa. Event natal-2026 & tahunbaru-2026 ada di menu Event (tanggal, poin, hadiah bisa diubah); template Natal baru, sumber poin baru Selesaikan Main Bareng & Selesaikan Kuis Harian; notifikasi baru "Dapat kado di bawah pohon".
 - Teknis: paket konten 26 (seed-akhirtahun.ts, pack_akhirtahun): 4 barang hadiah, 2 event, 3 lencana; migrasi 035_akhirtahun.sql (gifts.kind/season, kalender_claims, countdown_witness); GET/POST /api/kado, /api/kado/:id/open, /api/kalender, /api/kalender/buka; aksi alun-alun terompet & jajan; saksi hitung mundur dicek server dari kehadiran di alun-alun. Shared akhirtahun.ts & art-akhirtahun.ts; dekorasi event natal. Uji baru: akhirtahun.test.ts, e2e-akhirtahun.
+
+Commit: [`a01d8d3`](https://github.com/envfri/kampung-baru/commit/a01d8d3), [`226480e`](https://github.com/envfri/kampung-baru/commit/226480e)
 
 ## 0.50.0 · 2026-12-11 · Ajak Teman Baru & Promo Akhir Tahun
 

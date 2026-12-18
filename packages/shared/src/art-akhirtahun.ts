@@ -309,17 +309,24 @@ YARD_EXTRA.cemara = (g, x, y, kado, night) => {
 const POHON_KADO: [number, number, number, number][] = [
   [0.7, 0.18, 0.26, 10], [0.16, 0.7, 0.24, 9], [0.66, 0.62, 0.28, 12], [0.36, 0.8, 0.22, 8], [0.84, 0.44, 0.2, 9], [0.06, 0.4, 0.2, 8],
 ];
-YARD_EXTRA.pohon = (g, x, y, kado, badge) => {
+/** tumpukan kado tanpa pohon (di depan pohon cemara milik pemain): memenuhi petak */
+const TUMPUK_KADO: [number, number, number, number][] = [
+  [0.1, 0.12, 0.32, 13], [0.56, 0.1, 0.3, 11], [0.12, 0.56, 0.3, 12], [0.56, 0.56, 0.34, 14], [0.36, 0.34, 0.26, 9], [0.8, 0.36, 0.18, 8],
+];
+YARD_EXTRA.pohon = (g, x, y, kado, badge, tree) => {
   const ctr = g.iso(x + 0.5, y + 0.5), s = g.s;
-  const spots = POHON_KADO.slice(0, Math.min(POHON_KADO.length, Math.max(0, kado))).map((p, i) => [...p, i] as const);
+  const list = tree ? POHON_KADO : TUMPUK_KADO;
+  const spots = list.slice(0, Math.min(list.length, Math.max(0, kado))).map((p, i) => [...p, i] as const);
   const back = spots.filter(([u, v, sz]) => u + v + sz < 1.05), front = spots.filter(([u, v, sz]) => u + v + sz >= 1.05).sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
   let o = back.map(([u, v, sz, h, i]) => isoKado(g, x + u, y + v, sz, h, i)).join('');
   // kanopi tembus pandang bila pet / tamu berdiri di belakangnya (seperti cemara hias biasa)
-  o += `<g class="canopy">${atXY(ctr[0], ctr[1], s * 0.94, natalTreeLocal({ main: '#2F7D4F', accent: GOLD }))}</g>`;
+  if (tree) o += `<g class="canopy">${atXY(ctr[0], ctr[1], s * 0.94, natalTreeLocal({ main: '#2F7D4F', accent: GOLD }))}</g>`;
   o += front.map(([u, v, sz, h, i]) => isoKado(g, x + u, y + v, sz, h, i)).join('');
+  // tanpa pohon: petak tetap bisa diketuk di seluruh luasnya (lantai di bawah tumpukan kado)
+  if (!tree) { const q = [g.iso(x, y), g.iso(x + 1, y), g.iso(x + 1, y + 1), g.iso(x, y + 1)]; o = `<polygon points="${q.map((p) => `${f1(p[0])},${f1(p[1])}`).join(' ')}" fill="#FFFFFF" opacity="0"/>` + o; }
   if (badge > 0) {
-    // lencana angka di samping puncak pohon: ada kado yang menunggu dibuka
-    const bx = ctr[0] + 30 * s, by = ctr[1] - 118 * s, t = badge > 99 ? '99+' : String(badge), w = Math.max(20, 8 + t.length * 8) * s;
+    // lencana angka di samping puncak pohon (atau di atas tumpukan kado): ada kado yang menunggu dibuka
+    const bx = ctr[0] + (tree ? 30 : 18) * s, by = ctr[1] - (tree ? 118 : 36) * s, t = badge > 99 ? '99+' : String(badge), w = Math.max(20, 8 + t.length * 8) * s;
     o += `<g class="pk-badge"><rect x="${f1(bx - w / 2)}" y="${f1(by - 10 * s)}" width="${f1(w)}" height="${f1(20 * s)}" rx="${f1(10 * s)}" fill="#D64545" stroke="${INK}" stroke-width="${f1(1.6 * s)}"/>`
       + `<text x="${f1(bx)}" y="${f1(by + 4.4 * s)}" text-anchor="middle" font-size="${f1(12.5 * s)}" font-weight="800" fill="#FFFDF7" font-family="inherit">${t}</text></g>`;
   }

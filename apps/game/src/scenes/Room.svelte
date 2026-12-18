@@ -47,6 +47,8 @@
   const evDecorKey = $derived([...activeDecors()].sort().join(','));
   const itemMap = $derived<Record<string, any>>(square ? { ...Object.fromEntries(items()), ...ALUN_ITEMS, ...(layarOn ? ALUN_NIGHT_ITEMS : {}), ...alunEventItems(evDecorKey.split(',')) } : Object.fromEntries(items()));
   const itemOf = (id: string | undefined) => (id ? itemMap[id] ?? item(id) : undefined);
+  /** pohon cemara milik pemain (gambar bawaan): kado Natal ditumpuk di depannya, tanpa pohon kado kedua */
+  const OWN_TREES = new Set(['cemarahias', 'cemarabesar']);
   /** ruangan yang sedang diatur (mode Atur) */
   const editId = $derived<string | null>(mode === 'home' && G.edit ? curRoom()?.id ?? '' : null);
   const roomOf = (id: string) => rooms.find((r) => r.id === id);
@@ -72,13 +74,18 @@
    * Natal: pohon kado di ruangan yang dilihat kamera (pekarangan sering di luar layar HP), di petak kosong
    * terdekat dari sudut belakang: bukan petak depan pintu, bukan tempat berdiri pet, dan tidak memutus jalan.
    * Hanya digambar & menghalangi jalan; tidak masuk `occ` (letak pintu antarruangan tidak berubah).
+   * Ruangan yang sudah punya pohon cemara sendiri (Pohon Cemara Hias / Besar): tanpa pohon kedua, kadonya saja
+   * ditumpuk di petak kosong tepat di depan pohon itu (tree = false); tanpa kado tidak ada yang digambar.
    */
-  const pohonSpot = $derived.by<[number, number] | null>(() => {
+  const pohonSpot = $derived.by<{ x: number; y: number; tree: boolean } | null>(() => {
     if (!yardTree || square || planning || editId !== null) return null;
     const r = plan.byId.get(focusId);
     if (!r) return null;
     const o = occ.get(r.id) ?? new Set<string>();
-    const ps = petSpot(layoutOf(roomOf(r.id)), itemMap, r.size);
+    const lay = layoutOf(roomOf(r.id));
+    const own = lay.find((p: any) => { const a = itemOf(p.i)?.art; return a?.type === 'builtin' && OWN_TREES.has(a.key); });
+    if (own && yardKado <= 0) return null;
+    const ps = petSpot(lay, itemMap, r.size);
     const pk = `${Math.floor(ps[0])},${Math.floor(ps[1])}`;
     // petak di depan / di belakang setiap pintu ruangan ini (koordinat ruangan)
     const door = new Set<string>();
@@ -101,20 +108,33 @@
       return seen;
     };
     const all = reach('');
+    const ok = (x: number, y: number) => {
+      const k = `${x},${y}`;
+      if (x < 0 || y < 0 || x >= r.w || y >= r.d || o.has(k) || door.has(k) || k === pk) return false;
+      return !all.has(k) || reach(k).size === all.size - 1;
+    };
+    if (own) {
+      // petak di depan pohon: sisi kanan-depan & kiri-depan tapaknya, mulai dari yang paling dekat ke tengah
+      const f = footprint(itemOf(own.i)!, own.r);
+      const cand: [number, number][] = [];
+      for (let k = 0; k < f.d; k++) cand.push([own.x + f.w, own.y + k]);
+      for (let k = 0; k < f.w; k++) cand.push([own.x + k, own.y + f.d]);
+      cand.push([own.x + f.w, own.y + f.d]);
+      const cx = own.x + f.w / 2, cy = own.y + f.d / 2;
+      cand.sort((a, b) => Math.hypot(a[0] + 0.5 - cx, a[1] + 0.5 - cy) - Math.hypot(b[0] + 0.5 - cx, b[1] + 0.5 - cy));
+      const t = cand.find(([x, y]) => ok(x, y));
+      return t ? { x: r.gx + t[0], y: r.gy + t[1], tree: false } : null;
+    }
     for (let t = 0; t <= r.w + r.d - 2; t++)
-      for (let x = Math.max(0, t - r.d + 1); x <= Math.min(t, r.w - 1); x++) {
-        const k = `${x},${t - x}`;
-        if (o.has(k) || door.has(k) || k === pk) continue;
-        if (all.has(k) && reach(k).size !== all.size - 1) continue;
-        return [r.gx + x, r.gy + t - x];
-      }
+      for (let x = Math.max(0, t - r.d + 1); x <= Math.min(t, r.w - 1); x++)
+        if (ok(x, t - x)) return { x: r.gx + x, y: r.gy + t - x, tree: true };
     return null;
   });
   /** petak yang tertutup mebel (koordinat rumah); juga petak pohon kado Natal */
   const blocked = $derived.by(() => {
     const s = new Set<string>();
     for (const r of plan.rooms) for (const k of occ.get(r.id) ?? []) { const [x, y] = k.split(',').map(Number); s.add(`${x + r.gx},${y + r.gy}`); }
-    if (pohonSpot) s.add(`${pohonSpot[0]},${pohonSpot[1]}`);
+    if (pohonSpot) s.add(`${pohonSpot.x},${pohonSpot.y}`);
     return s;
   });
   const roomAt = (p: [number, number] | null | undefined) => (p ? plan.at(p[0], p[1]) : undefined);
@@ -356,9 +376,9 @@
   /** pohon kado Natal (lihat pohonSpot); di rumah sendiri lencana angka = kado yang menunggu dibuka */
   const pohonDraw = $derived.by<Draw | null>(() => {
     if (!pohonSpot) return null;
-    const [x, y] = pohonSpot;
+    const { x, y, tree } = pohonSpot;
     const badge = mode === 'home' && kadoOpenNow() ? yardKado : 0;
-    return { key: 'pohonkado', d: x + y + 1, h: `<g class="pohonkado" role="button" aria-label="Pohon kado">${housePohonKado(x, y, yardKado, badge)}</g>`, b: [x, y, x + 1, y + 1] };
+    return { key: 'pohonkado', d: x + y + 1, h: `<g class="pohonkado" role="button" aria-label="Kado di bawah pohon">${housePohonKado(x, y, yardKado, badge, tree)}</g>`, b: [x, y, x + 1, y + 1] };
   });
   const draws = $derived<Draw[]>([...shownFixed, ...(pohonDraw ? [pohonDraw] : []), ...(square ? [FESTOON] : []), ...petDraws, ...budDraws, ...npcDraws, ...moverDraws].sort(houseDrawOrder));
   /** gerbong kereta di rel belakang & kiri (dan penumpangnya) digambar di balik pagar & semak */
