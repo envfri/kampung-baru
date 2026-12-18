@@ -25,6 +25,7 @@ import { seedPackV25, syncKuisBank } from './db/seed-kuis';
 import { backfillUndangan } from './lib/undang';
 import { seedProgramAkhirTahun } from './db/seed-promo';
 import { seedPackV26 } from './db/seed-akhirtahun';
+import { seedPackV27 } from './db/seed-musim';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -108,6 +109,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV24(db)) app.log.info('Paket konten 24 (Sahabat Edisi Natal: Beruang Es & Rusa Kutup di Toko Mutiara, terbatas sampai 6 Januari) ditambahkan');
   if (await seedPackV25(db)) app.log.info('Paket konten 25 (Cerdas Cermat Kampung: bank soal kuis, tugas Jawab Kuis Harian, lencana Si Pintar & Juara Cerdas Cermat) ditambahkan');
   if (await seedPackV26(db)) app.log.info('Paket konten 26 (Natal di Kampung & Malam Tahun Baru: event, Kado di Bawah Pohon, Kalender Kado, Hitung Mundur 2027, 4 barang hadiah & 3 lencana) ditambahkan');
+  if (await seedPackV27(db)) app.log.info('Paket konten 27 (Set Natal Hangat & Set Malam Tahun Baru di Toko Mutiara, 4 pakaian di Butik, Kue Putri Salju di Pasar) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)

@@ -37,3 +37,4 @@ export * from './promo';
 export * from './undang';
 export * from './akhirtahun';
 export * from './art-akhirtahun';
+export * from './art-musim';

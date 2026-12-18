@@ -78,7 +78,7 @@ test('paket 17: 15 mebel + dinding + 2 lantai di Toko Mutiara, harga Mutiara sek
     assert.ok(total >= 45 && total <= 65, `${key}: total ${total}`);
   }
   assert.deepEqual(NEW_SETS.map((k) => bundlePrice(PREMIUM_SET_BY_KEY[k].items.map((id) => ITEMS[id].price_pearl), 20).price), [41, 44, 42]);
-  assert.equal(PREMIUM_SETS.length, 8);
+  assert.equal(PREMIUM_SETS.length, 10, '8 set lama + 2 set paket konten 27');
   // katalog untuk pemain memuat item & set baru
   const cat = JSON.parse((await app.inject({ method: 'GET', url: '/api/catalog' })).body);
   for (const id of Object.keys(ITEMS)) assert.ok(cat.items.some((i: any) => i.id === id), `${id} di /api/catalog`);

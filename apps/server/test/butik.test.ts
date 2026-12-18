@@ -75,7 +75,7 @@ test('paket konten 12: 28 baju + 12 aksesori, gambar & slot sah, harga jual ±40
   }
   const butik = await db.query(`select data->>'slot' slot, count(*)::int n from items where shop = 'butik' and active group by 1`);
   const n = Object.fromEntries(butik.map((r: any) => [r.slot, r.n]));
-  assert.equal(n.body, 25, '25 baju koin di Butik');
+  assert.equal(n.body, 26, '25 baju koin paket 12 + Sweter Kepingan Salju (paket 27) di Butik');
   assert.equal((await db.one(`select count(*)::int n from items where shop = 'mutiara' and data->>'slot' = 'body'`)).n, 3);
   assert.equal((await db.one(`select count(*)::int n from items where shop = 'butik' and price_pearl > 0`)).n, 0, 'Butik tidak menjual barang Mutiara');
   // topi lama diberi label set, paket tidak dijalankan dua kali
