@@ -63,11 +63,12 @@
   const natal = $derived(edisi.filter((i) => i.kind === 'sahabat' && SAHABAT_INFO[SAHABAT_BY_ITEM[i.id]]?.edisi === 'natal'));
   const natalUntil = $derived(natal.map((i) => i.available_to).filter(Boolean).sort()[0] ?? null);
   // set premium (Toko Mutiara): paket semua item yang belum dimiliki dengan diskon, bonus suasana di ruangan
+  // set yang barangnya baru (label "Baru!") tampil paling atas; urutan set lain tetap
   const sets = $derived(loc?.kind === 'pearl' ? PREMIUM_SETS.map((st) => {
     const its = st.items.map((id) => all.find((i) => i.id === id)).filter(Boolean) as any[];
     const left = its.filter((i) => !hasItem(i.id));
-    return { st, its, left, bp: setPrice(left, Number(settings().premium?.bundleDiscount ?? 20), promosOf(settings()), nowMin * 60_000) };
-  }).filter((x) => x.its.length) : []);
+    return { st, its, left, fresh: its.some(isNew), bp: setPrice(left, Number(settings().premium?.bundleDiscount ?? 20), promosOf(settings()), nowMin * 60_000) };
+  }).filter((x) => x.its.length).sort((a, b) => Number(b.fresh) - Number(a.fresh)) : []);
   // promo diskon Mutiara (jadwal dari admin): spanduk di Toko Mutiara + harga coret di kartu barang
   const promo = $derived(nowMin > 0 ? promoNow()[0] ?? null : null);
   const soon = $derived.by(() => { const p = nowMin > 0 ? promoNext() : null; return p && new Date(p.from).getTime() - nowMin * 60_000 < 3 * 86_400_000 ? p : null; });
@@ -319,7 +320,7 @@
         <div class="tabbar" role="tablist">
           <button role="tab" aria-selected={!cat} class:on={!cat} onclick={() => (cat = '')}>Semua</button>
           {#if edisi.length}<button role="tab" class="edtab" aria-selected={cat === 'edisi'} class:on={cat === 'edisi'} onclick={() => (cat = 'edisi')}>{EDISI_SPESIAL.badge}{#if edisi.some(isNew)}<i class="nb">Baru!</i>{/if}</button>{/if}
-          {#if sets.length}<button role="tab" aria-selected={cat === 'set'} class:on={cat === 'set'} onclick={() => (cat = 'set')}>Set ✦</button>{/if}
+          {#if sets.length}<button role="tab" class="settab" aria-selected={cat === 'set'} class:on={cat === 'set'} onclick={() => (cat = 'set')}>Set ✦{#if sets.some((x) => x.fresh)}<i class="nb">Baru!</i>{/if}</button>{/if}
           {#each cats as k}<button role="tab" aria-selected={cat === k} class:on={cat === k} onclick={() => (cat = k)}>{KIND_LABEL[k] ?? k}</button>{/each}
         </div>
       {/if}
@@ -345,7 +346,7 @@
         <p class="hint">Paket berisi semua item set yang belum kamu punya, hemat {settings().premium?.bundleDiscount ?? 20}%{#if promo}{' '}(selama promo kamu dapat harga yang lebih murah: diskon paket atau diskon promo, tidak ditumpuk){/if}. Pasang {settings().premium?.bonusMin ?? 3} item atau lebih dari set yang sama di satu ruangan untuk efek suasana.</p>
         {#each sets as x (x.st.key)}
           <div class="set" style="--sc:{x.st.color}">
-            <div class="sh"><b>{x.st.name}</b><span>{x.its.length - x.left.length}/{x.its.length} dimiliki</span></div>
+            <div class="sh"><b>{x.st.name}{#if x.fresh}<i class="nb inl">Baru!</i>{/if}</b><span>{x.its.length - x.left.length}/{x.its.length} dimiliki</span></div>
             <p class="sd">{x.st.desc}</p>
             <div class="sicons">{#each x.its as i (i.id)}<span class:own={hasItem(i.id)} title={i.name}>{@html itemIcon(i)}</span>{/each}</div>
             <p class="sb">✦ Suasana: {x.st.bonus}</p>
@@ -503,6 +504,9 @@
     .wide .acts { gap: 5px; }
     .wide .acts .btn.sm { padding: 4px 8px; }
   }
+  /* label "Baru!" di tab Set & di judul kartu set yang barangnya baru */
+  .tabbar > button.settab { position: relative; }
+  .nb.inl { position: static; display: inline-block; margin-left: 6px; vertical-align: 2px; transform: rotate(-4deg); }
   /* Edisi Spesial: tab bercahaya emas, spanduk malam berbintang, hitung mundur */
   .tabbar > button.edtab { position: relative; background: #2B3A6B; color: #FFE27A; }
   .tabbar > button.edtab.on { background: #FFE27A; color: #2B3A6B; box-shadow: inset 0 0 0 2px #2B3A6B; }

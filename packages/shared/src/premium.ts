@@ -29,6 +29,11 @@ export const PREMIUM_SETS: PremiumSet[] = [
     items: ['sg-angklung', 'sg-kecapi', 'sg-kelir', 'sg-membatik', 'sg-kendang', 'fl-papanjati'] },
   { key: 'spabali', name: 'Set Spa Bali', desc: 'Pojok santai ala Bali: bak berendam air kembang, pancuran batu, dan kamboja.', bonus: 'Uap wangi & bunga kamboja', color: '#2F7A68',
     items: ['sp-bakkayu', 'sp-pancuran', 'sp-kamboja', 'sp-rakhanduk', 'sp-lilin', 'fl-batukali'] },
+  // paket konten 27 (akhir tahun; dijual tetap, bukan Edisi)
+  { key: 'natalhangat', name: 'Set Natal Hangat', desc: 'Ruang keluarga hangat untuk malam Natal: cemara berlampu, sofa rajut, dan kue di toples.', bonus: 'Salju turun pelan & lampu kelap-kelip', color: '#2F6B4F',
+    items: ['nh-cemarabesar', 'nh-sofarajut', 'nh-mejakue', 'nh-karpetsalju', 'nh-lentera', 'wp-kepingsalju'] },
+  { key: 'malamtahunbaru', name: 'Set Malam Tahun Baru', desc: 'Pesta pergantian tahun di rumah: jam hitung mundur, balon emas, dan bola disko.', bonus: 'Kembang api kecil & kertas warna-warni', color: '#3B2F7A',
+    items: ['tb-jamhitung', 'tb-mejapesta', 'tb-balonemas', 'tb-disko', 'tb-tirailampu', 'fl-konfeti'] },
 ];
 export const PREMIUM_SET_BY_KEY: Record<string, PremiumSet> = Object.fromEntries(PREMIUM_SETS.map((s) => [s.key, s]));
 
@@ -108,6 +113,60 @@ export function premiumMoodSVG(key: string, at: (u: number, v: number, up?: numb
       }
       s += `<g ${blink(k)} transform="translate(${n1(x)} ${n1(y)})">${f}<circle r="1.6" fill="#F7C548"/></g>`;
     });
+  } else if (key === 'natalhangat') {
+    // lantai hangat, lampu kelap-kelip warna-warni melayang (tidak menimpa hiasan dinding / bunting event di tepi atas),
+    // salju turun pelan dalam tiga lajur kb-salju (app.css); tanpa animasi saljunya diam & lampunya menyala
+    s += `<polygon points="${fl}" fill="#FFD9A0" fill-opacity=".12"/>`;
+    const cols = ['#FF7A5C', '#FFD25A', '#7ED69A', '#8CCBFF'];
+    // fase digeser setengah langkah supaya lampu tidak sejajar dengan salju (pts memakai deret yang sama)
+    const lamps = Array.from({ length: 10 }, (_, k) => at(0.12 + fr(k + 0.5, 0.618) * 0.76, 0.12 + fr(k + 0.5, 0.382) * 0.76, o.wallH * (0.3 + fr(k + 0.5, 0.271) * 0.55)));
+    lamps.forEach(([x, y], k) => (s += `<g ${blink(k)}><circle cx="${n1(x)}" cy="${n1(y)}" r="${k % 3 ? 7 : 9}" fill="${cols[k % 4]}" fill-opacity=".3"/><circle cx="${n1(x)}" cy="${n1(y)}" r="3" fill="${cols[k % 4]}"/><circle cx="${n1(x - 0.9)}" cy="${n1(y - 0.9)}" r="1" fill="#FFFFFF"/></g>`));
+    const flakes = pts(18, o.wallH * 0.85, 20);
+    for (let lane = 0; lane < 3; lane++) {
+      let g = '';
+      flakes.forEach(([x, y], k) => {
+        if (k % 3 !== lane) return;
+        if (k % 4 === 0) {
+          // keping salju kecil berlengan enam
+          const r = 3.6;
+          let arms = '';
+          for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3 + 0.3, dx = Math.cos(a) * r, dy = Math.sin(a) * r; arms += `M${n1(x - dx)} ${n1(y - dy)}L${n1(x + dx)} ${n1(y + dy)}`; }
+          g += `<path d="${arms}" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/><path d="${arms}" stroke="#9FB4CC" stroke-width=".5" stroke-linecap="round" stroke-opacity=".8"/>`;
+        } else {
+          g += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${(1.5 + (k % 3) * 0.5).toFixed(1)}" fill="#FFFFFF" stroke="#9FB4CC" stroke-width=".6"/>`;
+        }
+      });
+      s += `<g class="kb-salju${lane ? ` s${lane}` : ''}" fill="none">${g}</g>`;
+    }
+  } else if (key === 'malamtahunbaru') {
+    // lantai ungu malam, kembang api kecil di dinding belakang (di halaman: di langit), kertas warna-warni turun pelan
+    s += `<polygon points="${fl}" fill="#2B2160" fill-opacity=".14"/>`;
+    const cols = ['#FFD25A', '#FF8FB8', '#8CE3FF', '#B8F07A', '#FFB061'];
+    const spots = o.outdoor
+      ? [at(0.2, 0.15, 120), at(0.55, 0.1, 150), at(0.85, 0.3, 115)]
+      : [at(0, 0.3, o.wallH * 0.66), at(0, 0.72, o.wallH * 0.5), at(0.38, 0, o.wallH * 0.7), at(0.78, 0, o.wallH * 0.52)];
+    spots.forEach(([x, y], k) => {
+      const c1 = cols[k % 5], c2 = cols[(k + 2) % 5], R = k % 2 ? 13 : 16;
+      let rays = '', dots = '';
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6 + k * 0.2, ca = Math.cos(a), sa = Math.sin(a);
+        rays += `M${n1(x + ca * 4)} ${n1(y + sa * 4)}L${n1(x + ca * R)} ${n1(y + sa * R)}`;
+        dots += `<circle cx="${n1(x + ca * (R + 3.5))}" cy="${n1(y + sa * (R + 3.5))}" r="1.3" fill="${i % 2 ? c1 : c2}"/>`;
+      }
+      s += `<g ${blink(k * 2)}><circle cx="${n1(x)}" cy="${n1(y)}" r="${R + 6}" fill="${c1}" fill-opacity=".14"/><path d="${rays}" stroke="${c1}" stroke-width="1.8" stroke-linecap="round"/>${dots}<circle cx="${n1(x)}" cy="${n1(y)}" r="2" fill="#FFF8E0"/></g>`;
+    });
+    const bits = pts(18, o.wallH * 0.8, 20);
+    for (let lane = 0; lane < 3; lane++) {
+      let g = '';
+      bits.forEach(([x, y], k) => {
+        if (k % 3 !== lane) return;
+        const c = cols[k % 5];
+        g += k % 4 === 1
+          ? `<path d="M${n1(x - 4)} ${n1(y)}q2 -3 4 0t4 0" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`
+          : `<rect x="${n1(x - 2)}" y="${n1(y - 1.2)}" width="4" height="2.4" rx=".5" transform="rotate(${(k * 37) % 180 - 90} ${n1(x)} ${n1(y)})" fill="${c}" stroke="${INK}" stroke-width=".4"/>`;
+      });
+      s += `<g class="kb-salju${lane ? ` s${lane}` : ''}">${g}</g>`;
+    }
   }
   // label suasana di atas sudut belakang ruangan (isi dibungkus .mood-shift: game boleh menggesernya bila tertutup HUD)
   const set = PREMIUM_SET_BY_KEY[key];

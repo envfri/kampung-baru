@@ -39,3 +39,4 @@ export * from './kabar';
 export * from './musim';
 export * from './akhirtahun';
 export * from './art-akhirtahun';
+export * from './art-musim';
