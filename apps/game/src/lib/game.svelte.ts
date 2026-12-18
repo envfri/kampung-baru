@@ -1,6 +1,6 @@
 // State global game (Svelte 5 runes). Semua angka penting berasal dari server;
 // client hanya menghitung ulang tampilan kebutuhan pet di antara respons.
-import { activePromos, applyNeedDelta, canRotate, decayNeeds, houseLayout, needsWithSleep, nextPromo, occupied, pearlPrice, petLookState, planProblem, promosOf, rotatePlaced, type ItemLike, type Needs, pickDecorEvent } from '@kb/shared';
+import { musimOf, tahunBaruLewat, musimSpeechKey, activePromos, applyNeedDelta, canRotate, decayNeeds, houseLayout, needsWithSleep, nextPromo, occupied, pearlPrice, petLookState, planProblem, promosOf, rotatePlaced, type ItemLike, type Needs, pickDecorEvent } from '@kb/shared';
 import { api, ApiError, rid } from './api';
 import { sfx } from './sfx';
 
@@ -80,6 +80,14 @@ export const G = $state({
   /** Jepret: jendela bidik terbuka (UI game disembunyikan) atau lembar "Fotomu siap!" */
   jepret: null as null | 'frame' | 'preview',
 });
+
+/** Kabar kampung: id pengumuman yang sudah dilihat di HP ini (titik di tombol Kabar bila ada yang belum dibaca) */
+export const NEWS = $state({ seen: ((): number[] => { try { const v = JSON.parse(localStorage.getItem('kb-news-seen') ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })() });
+export const newsUnseen = () => (G.me?.announcements ?? []).some((a: any) => !NEWS.seen.includes(a.id));
+export function markNewsSeen() {
+  NEWS.seen = (G.me?.announcements ?? []).map((a: any) => a.id);
+  try { localStorage.setItem('kb-news-seen', JSON.stringify(NEWS.seen)); } catch { /* abaikan */ }
+}
 
 let itemsCache: { v: string; map: Map<string, CatalogItem> } | null = null;
 export function items(): Map<string, CatalogItem> {
@@ -255,9 +263,16 @@ export async function setSleep(on: boolean) {
 }
 
 /** Celetukan pet dari pengaturan admin (per suasana hati). */
+/** musim akhir tahun dari dekorasi event aktif (Natal / Malam Tahun Baru), lihat @kb/shared musim.ts */
+export const musimNow = () => musimOf(activeDecors());
+export const tahunLewat = () => tahunBaruLewat(settings().hitungMundur, serverNow());
+
 export function sayLine(mood: string) {
   const sp = settings().speech ?? {};
-  const list: string[] = (sp[mood]?.length ? sp[mood] : sp.biasa) ?? [];
+  // celetukan musiman diselipkan saat pet senang / biasa / dielus
+  const mk = ['biasa', 'senang', 'elus'].includes(mood) ? musimSpeechKey(musimNow(), tahunLewat()) : null;
+  const seasonal: string[] = mk && Math.random() < 0.4 ? sp[mk] ?? [] : [];
+  const list: string[] = (seasonal.length ? seasonal : sp[mood]?.length ? sp[mood] : sp.biasa) ?? [];
   if (!list.length || !G.me) return;
   const t = list[Math.floor(Math.random() * list.length)].replace(/\{pet\}/g, G.me.pet.name).replace(/\{nama\}/g, G.me.user.display_name);
   G.speech = { text: t, n: (G.speech?.n ?? 0) + 1 };

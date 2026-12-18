@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { G, run, post, fx, toast, item, refreshMe, startEdit, settings, serverNow, track, decorEvent, activeDecors, curRoom, isSleeping, setSleep, needsNow, movePlanRoom, autoPlan, savePlan, cancelPlan, planIssue, cutOffRooms } from '../lib/game.svelte';
-  import { canRotate, kadoWindow } from '@kb/shared';
+  import { canRotate } from '@kb/shared';
   import KadoPanel from '../panels/Kado.svelte';
-  import { rotateSel } from '../lib/game.svelte';
+  import { rotateSel, newsUnseen } from '../lib/game.svelte';
+  import { kadoPlaceNow, taruhKado } from '../lib/kado';
   import FoodTray from '../components/FoodTray.svelte';
   import AjakAlun from '../components/AjakAlun.svelte';
   import { ajakOn, ajakLeftAlun } from '../lib/ajak.svelte';
@@ -168,26 +169,18 @@
   const kadoN = $derived(G.me.akhir?.kado?.unopened ?? 0);
   const kadoPill = $derived(kadoN > 0 || (activeDecors().has('natal') && settings().kado?.on !== false));
   /** saat berkunjung: boleh menaruh kado? (jendela dari pengaturan, dicek lagi oleh server) */
-  const kadoOpenNow = $derived(G.now > 0 && kadoWindow(settings().kado, serverNow()).canPlace && settings().features?.gifts !== false);
+  const kadoOpenNow = $derived(kadoPlaceNow());
   $effect(() => {
     const id = G.view === 'visit' ? G.visit?.owner?.id : null;
     if (!id || !kadoOpenNow) return;
     api.get(`/api/kado/for/${id}`).then((r: any) => { if (G.visit?.owner?.id === id) G.visit.kado = r; }).catch(() => {});
   });
-  function taruhKado() {
-    const v = G.visit;
-    if (!v?.owner) return;
-    if (v.kado && v.kado.placed >= v.kado.perPair) { toast(`Kado untuk ${v.owner.display_name} sudah ada di bawah pohonnya.`); return; }
-    G.sheet = 'gift';
-    G.sheetArg = { to: v.owner.id, name: v.owner.display_name, kado: true, done: (r: any) => { if (G.visit?.owner?.id === v.owner.id) G.visit.kado = { ...(G.visit.kado ?? {}), placed: r.placed, perPair: r.perPair, under: (G.visit.kado?.under ?? 0) + 1 }; fx('sparkle'); } };
-  }
   const room = $derived(curRoom());
   const visitRooms = $derived<any[]>(G.visit?.rooms ?? []);
   const selItem = $derived(G.edit && G.draft && G.sel >= 0 ? item(G.draft[G.sel]?.i) : null);
 
   onMount(() => {
     track('session_start', { standalone: matchMedia('(display-mode: standalone)').matches });
-    const seen = (() => { try { return JSON.parse(localStorage.getItem('kb-news-seen') ?? '[]'); } catch { return []; } })();
     syncPush();
     checkWhatsNew();
     // dibuka dari notifikasi / tautan (mis. /#garden)
@@ -197,7 +190,7 @@
     navigator.serviceWorker?.addEventListener('message', onSw);
     if (initialHash.length > 1) { /* sudah diarahkan */ }
     else if (!G.me.daily.claimedToday) G.sheet = 'daily';
-    else if ((G.me.announcements ?? []).some((a: any) => !seen.includes(a.id))) G.sheet = 'news';
+    else if (newsUnseen()) G.sheet = 'news';
     // tamu yang sudah beberapa hari main: ajak simpan progres (setelah hadiah harian/kabar ditutup)
     if (!initialHash || initialHash.length <= 1) nudgeAfterSheet = true;
     // kembali dari halaman pembayaran

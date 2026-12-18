@@ -1,10 +1,11 @@
 // Event akhir tahun (paket konten 26): Kado di Bawah Pohon, Kalender Kado, Hitung Mundur Tahun Baru.
 // Semua tanggal & batas datang dari pengaturan (kado, kalender, hitungMundur) sehingga admin & uji bisa menggesernya.
 // Jam modul bisa diganti di uji (setAkhirClock), seperti setKuisClock.
-import { applyNeedDelta, dayKey, hitungPhase, kadoWindow, kalenderReward, kalenderToday, type Needs, type Settings } from '@kb/shared';
+import { applyNeedDelta, dayKey, hitungPhase, kadoWindow, kalenderReward, kalenderToday, wibJam, type Needs, type Settings } from '@kb/shared';
 import type { Db } from '../db/index';
 import { addItem, bad, credit, getSettings, track } from './core';
 import { currentNeeds, lockPet, savePet } from './state';
+import { notifyEvent, notifyMany } from './notify';
 
 let clock = () => Date.now();
 /** uji: jam event akhir tahun */
@@ -168,4 +169,45 @@ export async function recordWitnesses(db: Db, present: { id: string; inst: numbe
 
 export async function isWitness(db: Db, uid: string, year: number) {
   return !!(await db.one(`select 1 from countdown_witness where user_id = $1 and year = $2`, [uid, year]));
+}
+
+/* ---------------- Pengingat otomatis (pekerja latar) ---------------- */
+
+/** kado boleh dibuka: pengingat dikirim sekali, paling lambat sekian lama sesudah openAt (server yang mati sebentar tetap menyusul) */
+export const KADO_REMIND_LATE_MS = 12 * 3_600_000;
+/** hitung mundur: pengingat dikirim sekali, mulai sekian menit sebelum layar hitung mundur tampil (sampai detik pergantian) */
+export const HITUNG_REMIND_MIN = 20;
+
+/** tandai sekali saja (kunci di tabel settings); true = baru ditandai sekarang */
+async function once(db: Db, key: string) {
+  return !!(await db.one(`insert into settings (key, value) values ($1, 'true'::jsonb) on conflict (key) do nothing returning key`, [key]));
+}
+
+/**
+ * Notifikasi musiman yang dikirim pekerja latar (tiap menit):
+ * - "Kado di bawah pohonmu bisa dibuka!" sekali saat kado.openAt, hanya untuk penerima kado musim ini yang belum dibuka;
+ * - "Hitung mundur sebentar lagi!" sekali, HITUNG_REMIND_MIN menit sebelum hitung mundur tampil, untuk pemain aktif 30 hari.
+ * Teks & saluran diatur admin di Pusat notifikasi (kado_buka, hitung_mundur).
+ */
+export async function akhirReminders(db: Db, s: AkhirCfg, log?: any) {
+  const now = clock();
+  const out = { kado: 0, hitung: 0 };
+  const w = kadoWindow(s.kado, now);
+  if (Number.isFinite(w.openAt) && now >= w.openAt && now - w.openAt < KADO_REMIND_LATE_MS && (await once(db, `notif_kado_buka:${w.season}:${w.openAt}`))) {
+    const rows = await db.query<{ id: string; n: number }>(
+      `select g.to_id as id, count(*)::int n from gifts g join users u on u.id = g.to_id
+        where g.kind = 'kado' and g.opened_at is null and g.season = $1 and u.banned_at is null group by g.to_id`,
+      [w.season],
+    );
+    for (const r of rows) if (await notifyEvent(db, r.id, 'kado_buka', { jumlah: r.n }, { log })) out.kado++;
+    log?.info?.({ penerima: rows.length }, 'pengingat kado bisa dibuka terkirim');
+  }
+  const h = hitungPhase(s.hitungMundur, now);
+  if (Number.isFinite(h.from) && now < h.at && h.from - now <= HITUNG_REMIND_MIN * 60_000 && (await once(db, `notif_hitung:${s.hitungMundur.tahun}:${h.at}`))) {
+    const ids = (await db.query<{ id: string }>(`select id from users where banned_at is null and last_seen_at > now() - interval '30 days'`)).map((r) => r.id);
+    const r = await notifyMany(db, ids, 'hitung_mundur', { tahun: s.hitungMundur.tahun, jam: wibJam(h.from) }, { tag: `hitung-${s.hitungMundur.tahun}`, log });
+    out.hitung = r.recipients;
+    log?.info?.({ tahun: s.hitungMundur.tahun, ...r }, 'pengingat hitung mundur terkirim');
+  }
+  return out;
 }

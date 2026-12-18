@@ -3,7 +3,7 @@ import { forgetMute } from './square';
 import { checkCaturSettings } from '../lib/catur-game';
 import { forgetMediaInfo } from '../lib/site';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
+import { KABAR_LINKS, checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
 import { invalidateQuests } from '../lib/quests';
 import type { Db } from '../db/index';
 import { config } from '../config';
@@ -644,9 +644,14 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
   app.get('/api/admin/announcements', mod, async () => ({ announcements: await db.query(`select * from announcements order by starts_at desc`) }));
   async function writeAnn(req: any, id: number | null) {
     const b = obj(req.body, 'body');
-    const vals = [str(b.title, 'Judul', { min: 2, max: 80 }), str(b.body, 'Isi', { min: 2, max: 600 }), isoDate(b.starts_at, 'Mulai', true) ?? new Date(), isoDate(b.ends_at, 'Selesai', true), bool(b.active, true)];
-    if (id === null) await db.query(`insert into announcements (title, body, starts_at, ends_at, active) values ($1,$2,$3,$4,$5)`, vals);
-    else if (!(await db.one(`update announcements set title=$2, body=$3, starts_at=$4, ends_at=$5, active=$6 where id=$1 returning id`, [id, ...vals]))) throw notFound();
+    // tombol (opsional): tujuan dari daftar KABAR_LINKS, teks tombol bebas (kosong = label bawaan tujuannya)
+    const url = oneOf(b.url ?? '', 'Tujuan tombol', KABAR_LINKS.map((l) => l[0])) || null;
+    const cta = url ? str(b.cta, 'Teks tombol', { max: 24, optional: true }) || null : null;
+    const startsAt = isoDate(b.starts_at, 'Mulai', true) ?? new Date(), endsAt = isoDate(b.ends_at, 'Selesai', true);
+    if (endsAt && endsAt.getTime() <= startsAt.getTime()) throw bad('invalid', 'Waktu berhenti tampil harus sesudah waktu mulai.');
+    const vals = [str(b.title, 'Judul', { min: 2, max: 80 }), str(b.body, 'Isi', { min: 2, max: 600 }), startsAt, endsAt, bool(b.active, true), url, cta];
+    if (id === null) await db.query(`insert into announcements (title, body, starts_at, ends_at, active, url, cta) values ($1,$2,$3,$4,$5,$6,$7)`, vals);
+    else if (!(await db.one(`update announcements set title=$2, body=$3, starts_at=$4, ends_at=$5, active=$6, url=$7, cta=$8 where id=$1 returning id`, [id, ...vals]))) throw notFound();
     await audit(db, req, id === null ? 'announcement_create' : 'announcement_update', String(id ?? ''), b);
     return { ok: true };
   }

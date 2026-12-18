@@ -28,8 +28,9 @@
     G.me.akhir.kado.openable = openable.length;
   }
   function until(ms: number) {
-    const d = Math.max(0, ms - serverNow());
-    const day = Math.floor(d / 86_400_000), h = Math.floor((d % 86_400_000) / 3_600_000), m = Math.ceil((d % 3_600_000) / 60_000);
+    // dibulatkan ke menit atas dulu, baru dipecah (bukan "23 jam 60 mnt")
+    const t = Math.ceil(Math.max(0, ms - serverNow()) / 60_000);
+    const day = Math.floor(t / 1440), h = Math.floor((t % 1440) / 60), m = t % 60;
     return day > 0 ? `${day} hari ${h} jam lagi` : h > 0 ? `${h} jam ${m} mnt lagi` : `${m} mnt lagi`;
   }
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

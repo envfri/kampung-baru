@@ -3,9 +3,9 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { Db } from '../db/index';
 import { config } from '../config';
 import { getSite } from '../lib/site';
-import { socialLinks } from '@kb/shared';
+import { socialLinks, musimOf, tahunBaruLewat } from '@kb/shared';
 import { zepayMode } from '../lib/zepay';
-import { bad, forbidden, getSettings, sha256, track, HttpError } from '../lib/core';
+import { bad, forbidden, getSettings, getCatalog, activeEvents, sha256, track, HttpError } from '../lib/core';
 import { createSession, createUser, destroySession, loadAdmin, loadUser, requireUser } from '../lib/auth';
 import { mockLocked } from './payments';
 import { playerState } from '../lib/state';
@@ -58,6 +58,10 @@ export default async function authRoutes(app: FastifyInstance, { db }: { db: Db 
     return { userId: id, created: true };
   }
 
+  async function musimConfig(s: any) {
+    const key = musimOf(activeEvents(await getCatalog(db)).map((e) => e.decor));
+    return key ? { key, tahun: String(s.hitungMundur?.tahun ?? ''), lewat: tahunBaruLewat(s.hitungMundur, Date.now()) } : null;
+  }
   app.get('/api/config', async (req) => {
     const s = await getSettings(db);
     const site = await getSite(db);
@@ -79,6 +83,8 @@ export default async function authRoutes(app: FastifyInstance, { db }: { db: Db 
       social: socialLinks(site.social),
       // permintaan ini hanya lolos saat perawatan bila admin boleh lewat: game menampilkan penanda kecil
       maintenance: site.maintenance.on ? { bypass: true } : null,
+      // suasana musim (Natal / Malam Tahun Baru) untuk halaman depan, dari dekorasi event yang sedang berjalan
+      musim: await musimConfig(s),
     };
   });
 

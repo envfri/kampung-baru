@@ -13,6 +13,7 @@ import { getTemplate } from './notify-config';
 import { settlePet, isAsleep, type PetRow } from './state';
 import { jobInfo } from './kerja';
 import { settleUndangan } from './undang';
+import { akhirReminders } from './akhirtahun';
 
 const LOCK = 7_420_011;
 
@@ -156,6 +157,9 @@ export async function runJobs(db: Db, log?: any) {
 
   // Ajak Teman Baru: bayar hadiah undangan yang sudah memenuhi syarat
   try { await settleUndangan(db, undefined, log); } catch (e) { log?.warn?.({ err: String(e) }, 'Ajak Teman: proses undangan gagal'); }
+
+  // event akhir tahun: pengingat kado bisa dibuka & hitung mundur tahun baru (masing-masing sekali)
+  try { await akhirReminders(db, await getSettings(db), log); } catch (e) { log?.warn?.({ err: String(e) }, 'pengingat akhir tahun gagal'); }
 
   // antrean email & WhatsApp (broadcast, event, jam tenang, percobaan ulang)
   if (mailEnabled() || waEnabled()) {

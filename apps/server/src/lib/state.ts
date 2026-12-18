@@ -202,7 +202,7 @@ export async function playerState(db: Db, userId: string) {
     db.query<{ provider: string; email: string | null }>(`select provider, email from auth_identities where user_id = $1`, [userId]),
   ]);
   const announcements = await db.query(
-    `select id, title, body, starts_at from announcements where active and starts_at <= now() and (ends_at is null or ends_at > now()) order by starts_at desc limit 5`,
+    `select id, title, body, starts_at, url, cta from announcements where active and starts_at <= now() and (ends_at is null or ends_at > now()) order by starts_at desc limit 5`,
   );
   const [plays, casts, unread, prefs, likes, duels, book, photo, asks] = await Promise.all([
     counter(db, userId, 'karung'),

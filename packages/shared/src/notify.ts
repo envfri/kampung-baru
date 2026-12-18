@@ -214,6 +214,18 @@ export const NOTIFY_EVENTS: NotifyEventDef[] = [
     defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Ada kado di bawah pohonmu!', body: '{teman} menaruh kado di bawah pohon rumahmu. Boleh dibuka mulai {buka} WIB.', wa: '{teman} menaruh kado di bawah pohon rumah {pet}. Boleh dibuka mulai {buka} WIB.\n{link}' },
   },
   {
+    key: 'kado_buka', group: 'Event', label: 'Kado di bawah pohon bisa dibuka (Natal)', kind: 'events', allowed: ALL, url: '/#kado',
+    desc: 'Sekali saat kado boleh dibuka (Pengaturan › Kado di Bawah Pohon › openAt), hanya untuk pemain yang punya kado belum dibuka.',
+    vars: { jumlah: 'Jumlah kado yang menunggu' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Kado di bawah pohonmu bisa dibuka!', body: 'Ada {jumlah} kado menunggu di bawah pohon rumahmu. Yuk, buka sekarang!', wa: '*Kado di bawah pohon {pet} bisa dibuka!* 🎁\nAda {jumlah} kado menunggu. Yuk, buka sekarang!\n{link}' },
+  },
+  {
+    key: 'hitung_mundur', group: 'Event', label: 'Pengingat Hitung Mundur Tahun Baru', kind: 'events', allowed: ALL, url: '/#alun',
+    desc: 'Sekali, 20 menit sebelum hitung mundur di alun-alun dimulai (Pengaturan › Hitung Mundur Tahun Baru), untuk pemain yang aktif 30 hari terakhir.',
+    vars: { tahun: 'Tahun yang disambut, mis. 2027', jam: 'Jam hitung mundur mulai (WIB), mis. 23.55' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Hitung mundur {tahun} sebentar lagi!', body: 'Mulai pukul {jam} WIB di alun-alun. Hadir saat pukul 00.00 untuk lencana Saksi Kembang Api {tahun}!', wa: '*Hitung mundur {tahun} sebentar lagi!* 🎆\nMulai pukul {jam} WIB di alun-alun Kampung Bupi. Hadir saat pukul 00.00 untuk lencana Saksi Kembang Api {tahun}!\n{link}' },
+  },
+  {
     key: 'push_test', group: 'Akun', label: 'Notifikasi uji (pemain)', kind: 'system', allowed: ['inbox', 'push'], url: '/',
     desc: 'Saat pemain menekan "Kirim notifikasi uji" di Pengaturan.',
     vars: {},
@@ -259,6 +271,7 @@ export const NOTIFY_SAMPLE: Record<string, string> = {
   nama: 'Sari', pet: 'Mochi', mutiara: '10', nominal: 'Rp15.000', invoice: 'KBL-01JC0KY2MJ', judul: 'Pekan Ceria dimulai!',
   isi: 'Hadiah koin +20% sampai Minggu.', event: 'Pekan Panen Raya', deskripsi: 'Kumpulkan poin panen dan ambil caping emas edisi terbatas.',
   tanaman: 'Jagung', jumlah: '1', teman: 'Budi', pesan: ': “Selamat ulang tahun!”', kode: '482913', tempat: 'Pasar Pagi', pekerjaan: 'jaga warung',
+  buka: '25 Des, 06.00', tahun: '2027', jam: '23.55',
 };
 
 export const NOTIFY_EVENT_BY_KEY: Record<string, NotifyEventDef> = Object.fromEntries(NOTIFY_EVENTS.map((e) => [e.key, e]));

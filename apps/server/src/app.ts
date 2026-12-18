@@ -24,6 +24,7 @@ import { seedPackV24 } from './db/seed-natal';
 import { seedPackV25, syncKuisBank } from './db/seed-kuis';
 import { backfillUndangan } from './lib/undang';
 import { seedProgramAkhirTahun } from './db/seed-promo';
+import { seedKabarAkhirTahun } from './db/seed-kabar';
 import { seedPackV26 } from './db/seed-akhirtahun';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
@@ -110,6 +111,8 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV26(db)) app.log.info('Paket konten 26 (Natal di Kampung & Malam Tahun Baru: event, Kado di Bawah Pohon, Kalender Kado, Hitung Mundur 2027, 4 barang hadiah & 3 lencana) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
+  // kabar kampung akhir tahun: jadwal pengumuman (sekali; database uji di memori tidak memakainya)
+  if (!opts.memoryDb) { const n = await seedKabarAkhirTahun(db); if (n) app.log.info({ n }, 'Kabar kampung akhir tahun: jadwal pengumuman dipasang'); }
   // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)
   await backfillUndangan(db, app.log).catch((e) => app.log.warn({ err: String(e) }, 'Ajak Teman: susulan gagal'));
   // soal baru di kuis-soal.json (rilis berikutnya) ditambahkan tiap start; soal yang ada / dihapus admin tidak disentuh

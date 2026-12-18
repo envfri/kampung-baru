@@ -300,3 +300,28 @@ YARD_EXTRA.cemara = (g, x, y, kado, night) => {
     .forEach(([u, v, sz, h], i) => (o += isoKado(g, x + u, y + v, sz, h, i)));
   return o;
 };
+
+/* ------------------------------------------------------------------ */
+/* Pohon kado di dalam ruangan (satu petak, di ruangan yang dilihat kamera) */
+/* ------------------------------------------------------------------ */
+
+/** letak kado di petak pohon (u, v, ukuran, tinggi): yang di belakang batang digambar sebelum pohon */
+const POHON_KADO: [number, number, number, number][] = [
+  [0.7, 0.18, 0.26, 10], [0.16, 0.7, 0.24, 9], [0.66, 0.62, 0.28, 12], [0.36, 0.8, 0.22, 8], [0.84, 0.44, 0.2, 9], [0.06, 0.4, 0.2, 8],
+];
+YARD_EXTRA.pohon = (g, x, y, kado, badge) => {
+  const ctr = g.iso(x + 0.5, y + 0.5), s = g.s;
+  const spots = POHON_KADO.slice(0, Math.min(POHON_KADO.length, Math.max(0, kado))).map((p, i) => [...p, i] as const);
+  const back = spots.filter(([u, v, sz]) => u + v + sz < 1.05), front = spots.filter(([u, v, sz]) => u + v + sz >= 1.05).sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
+  let o = back.map(([u, v, sz, h, i]) => isoKado(g, x + u, y + v, sz, h, i)).join('');
+  // kanopi tembus pandang bila pet / tamu berdiri di belakangnya (seperti cemara hias biasa)
+  o += `<g class="canopy">${atXY(ctr[0], ctr[1], s * 0.94, natalTreeLocal({ main: '#2F7D4F', accent: GOLD }))}</g>`;
+  o += front.map(([u, v, sz, h, i]) => isoKado(g, x + u, y + v, sz, h, i)).join('');
+  if (badge > 0) {
+    // lencana angka di samping puncak pohon: ada kado yang menunggu dibuka
+    const bx = ctr[0] + 30 * s, by = ctr[1] - 118 * s, t = badge > 99 ? '99+' : String(badge), w = Math.max(20, 8 + t.length * 8) * s;
+    o += `<g class="pk-badge"><rect x="${f1(bx - w / 2)}" y="${f1(by - 10 * s)}" width="${f1(w)}" height="${f1(20 * s)}" rx="${f1(10 * s)}" fill="#D64545" stroke="${INK}" stroke-width="${f1(1.6 * s)}"/>`
+      + `<text x="${f1(bx)}" y="${f1(by + 4.4 * s)}" text-anchor="middle" font-size="${f1(12.5 * s)}" font-weight="800" fill="#FFFDF7" font-family="inherit">${t}</text></g>`;
+  }
+  return o;
+};

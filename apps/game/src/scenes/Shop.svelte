@@ -3,8 +3,8 @@
   // Toko pakaian (Butik Benang): tab per bagian tubuh, manekin, "Coba" di pet sendiri & Kaca Pas (beli sekaligus).
   import { onMount } from 'svelte';
   import ItemCard from '../components/ItemCard.svelte';
-  import { G, canBuy, effText, fmt, owned, hasItem, run, post, toast, switchRoom, settings, serverNow, fx, mutiara, promoNow, promoNext, item as itemOf } from '../lib/game.svelte';
-  import { footprint, itemIcon, renderPet, mannequinSVG, shade, PREMIUM_SETS, PREMIUM_SET_BY_KEY, setPrice, promosOf, PROMO_SCOPE_LABEL, growText, isEdisi, EDISI_SPESIAL, EDISI_EFEK, EDISI_NATAL, sisaWaktu, tanggalWIB } from '@kb/shared';
+  import { G, canBuy, effText, fmt, owned, hasItem, run, post, toast, switchRoom, settings, serverNow, fx, mutiara, promoNow, promoNext, musimNow, tahunLewat, item as itemOf } from '../lib/game.svelte';
+  import { footprint, itemIcon, renderPet, mannequinSVG, shade, PREMIUM_SETS, PREMIUM_SET_BY_KEY, setPrice, promosOf, PROMO_SCOPE_LABEL, growText, isEdisi, EDISI_SPESIAL, EDISI_EFEK, EDISI_NATAL, sisaWaktu, tanggalWIB, keeperMusim } from '@kb/shared';
   import { api } from '../lib/api';
   import { COIN, PEARL, I } from '../lib/icons';
   import { sfx } from '../lib/sfx';
@@ -32,6 +32,8 @@
 
   const loc = $derived((G.catalog?.locations ?? []).find((l: any) => l.id === G.shopId));
   const keeper = $derived(KEEPERS[loc?.id] ?? { name: 'Penjaga toko', look: { color: '#A8D8A0', ear: 'tunas' }, greet: `Selamat datang di ${loc?.name ?? 'toko'}!` });
+  /** Natal / Malam Tahun Baru: penjaga berbusana musiman (kupluk, syal, topi pesta) dengan sapaan musiman */
+  const keeperM = $derived(G.now > 0 ? keeperMusim(loc?.id, musimNow(), tahunLewat(), String(settings().hitungMundur?.tahun ?? '')) : null);
   const all = $derived((G.catalog?.items ?? []).filter((i) => i.shop === loc?.id && canBuy(i)));
   const cats = $derived([...new Set(all.map((i) => i.kind))]);
   const slotOf = (it: any): string => it?.data?.slot ?? 'head';
@@ -183,7 +185,7 @@
   });
   const greet = $derived(
     triedItems.length ? (outfitDone ? `Set ${outfitDone}! Cocok sekali.` : TRY_LINE[lastTry] ?? TRY_LINE.body)
-      : loc?.id === 'butik' && newIn('body') ? 'Koleksi baju baru sudah datang! Mau coba yang mana?' : keeper.greet,
+      : keeperM ? keeperM.greet : loc?.id === 'butik' && newIn('body') ? 'Koleksi baju baru sudah datang! Mau coba yang mana?' : keeper.greet,
   );
   const fitSvg = $derived.by(() => {
     if (!triedItems.length) return '';
@@ -216,7 +218,13 @@
     return [pool[(d * 2) % pool.length], pool[(d * 2 + 1) % pool.length]].map((i) => i.id).join(' ');
   });
   const dummies = $derived(dummyIds ? dummyIds.split(' ').map((id) => itemOf(id)).filter(Boolean).map((it) => mannequinSVG(it!)) : []);
-  const keeperSvg = $derived(renderPet(keeper.look, (keeper.wear ?? []).map((id) => itemOf(id)).filter(Boolean) as any[]));
+  // busana musiman menggantikan pakaian penjaga di bagian tubuh yang sama (kebaya Mbak Benang tetap)
+  const keeperSvg = $derived.by(() => {
+    const base = (keeper.wear ?? []).map((id) => itemOf(id)).filter(Boolean) as any[];
+    const extra = keeperM?.wear ?? [];
+    const slots = new Set(extra.map((w: any) => w.data?.slot));
+    return renderPet(keeper.look, [...base.filter((w) => !slots.has(w.data?.slot)), ...extra]);
+  });
 </script>
 
 <div class="shop" class:wide={wearShop} style="--body:{body};--roof:{roof};--roofdk:{shade(roof, -0.25)}">

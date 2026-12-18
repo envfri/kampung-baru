@@ -2,7 +2,7 @@
 // Dibuat dari kode game yang sudah termuat (tanpa unduhan gambar); pet diacak tiap kunjungan dari `seed`.
 import {
   houseLayout, houseLayers, houseDraws, houseDrawOrder, houseYardSVG, houseYardBounds, houseBounds, houseIso, petMarkup,
-  HOUSE_PET_SCALE, PET_COLORS, PET_PARTS, mulberry32, type ItemLike, type HouseRoomArt, type HouseDraw,
+  HOUSE_PET_SCALE, PET_COLORS, PET_PARTS, mulberry32, HERO_MUSIM, fireworkSVG, type ItemLike, type HouseRoomArt, type HouseDraw, type Musim,
 } from '@kb/shared';
 
 const it = (id: string, kind: any, key: string, data: any = {}, colors?: Record<string, string>): ItemLike =>
@@ -55,19 +55,29 @@ const ART: Record<string, HouseRoomArt> = {
 };
 
 /** SVG adegan (viewBox pas dengan pekarangan); malam = lampu taman menyala */
-export function heroScene(night = false, pets: HeroPet[] = randomPets(1)) {
+/** musim = Natal (lampu, cemara & kado di pekarangan, kupluk & syal) atau Tahun Baru (untaian lampu warna-warni, kembang api, topi pesta) */
+export function heroScene(night = false, pets: HeroPet[] = randomPets(1), musim: Musim | null = null) {
   const plan = PLAN();
-  const L = houseLayers(plan, ART, ITEMS);
+  const L = houseLayers(plan, ART, ITEMS, musim === 'natal' ? 'natal' : musim === 'tahunbaru' ? 'kembangapi' : undefined);
   const draws: HouseDraw[] = [...houseDraws(plan, ART, ITEMS)];
   pets.slice(0, SPOTS.length).forEach((p, i) => {
     const s = SPOTS[i], [x, y] = houseIso(s.at[0], s.at[1]);
-    const m = petMarkup({ look: p.look as any, wear: p.wear, state: { mood: 'senang' } as any, flip: s.flip });
+    // busana musiman menggantikan aksesori di bagian tubuh yang sama (baju tetap)
+    const extra = musim ? HERO_MUSIM[musim][i] ?? [] : [];
+    const slots = new Set(extra.map((w) => (w.data as any)?.slot));
+    const wear = [...p.wear.filter((w) => !slots.has((w.data as any)?.slot) && !(extra.length && (w.data as any)?.slot === 'hand')), ...extra];
+    const m = petMarkup({ look: p.look as any, wear, state: { mood: 'senang' } as any, flip: s.flip });
     draws.push({ key: 'pet' + i, d: s.at[0] + s.at[1] + 0.01, h: `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${HOUSE_PET_SCALE})"><g class="hop" style="animation-delay:-${(i * 0.8).toFixed(1)}s">${m}</g></g>` });
   });
   draws.sort(houseDrawOrder);
   const b = houseYardBounds(plan), pad = 10;
+  // Tahun Baru: kembang api di sudut langit kiri & kanan atas (di luar pekarangan yang berbentuk belah ketupat)
+  const fw = musim === 'tahunbaru'
+    ? ([[0.13, 0.17, 62, '#F2C94C', '#E0583F', 0], [0.88, 0.12, 50, '#7FC4E8', '#FFFDF7', 12], [0.27, 0.05, 30, '#E7A1C9', '#F2C94C', 6]] as const).map(([u, v, r, c1, c2, rot]) =>
+      `<g class="hero-fw" transform="translate(${(b.x + b.w * u).toFixed(0)} ${(b.y + b.h * v).toFixed(0)})">${fireworkSVG(r, c1, c2, 16, rot)}</g>`).join('')
+    : '';
   return `<svg viewBox="${(b.x - pad).toFixed(0)} ${(b.y - pad).toFixed(0)} ${(b.w + pad * 2).toFixed(0)} ${(b.h + pad * 2).toFixed(0)}" role="img" aria-label="Rumah BUPI dengan pekarangan dan tiga pet">`
-    + houseYardSVG(plan, night) + L.shadow + L.back.map((x) => x.h).join('') + L.floor.map((x) => x.h).join('') + L.mats + L.flats.map((x) => x.h).join('')
+    + fw + houseYardSVG(plan, night, musim === 'natal' ? { tree: true, kado: 4 } : undefined) + L.shadow + L.back.map((x) => x.h).join('') + L.floor.map((x) => x.h).join('') + L.mats + L.flats.map((x) => x.h).join('')
     + draws.map((d) => d.h).join('') + `</svg>`;
 }
 

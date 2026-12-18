@@ -3464,7 +3464,15 @@ Object.assign(FLOORS, { kolamkaca: { label: 'Kolam kaca (ikan berenang)', colors
 /* ------------------------------------------------------------------ */
 
 /** gambar tambahan pekarangan yang didaftarkan modul lain (art-akhirtahun.ts: cemara Natal + kado) */
-export const YARD_EXTRA: { cemara?: (g: Ctx, x: number, y: number, kado: number, night: boolean) => string } = {};
+export const YARD_EXTRA: {
+  cemara?: (g: Ctx, x: number, y: number, kado: number, night: boolean) => string;
+  /** pohon kado di dalam ruangan (satu petak); badge = angka kado yang menunggu dibuka */
+  pohon?: (g: Ctx, x: number, y: number, kado: number, badge: number) => string;
+} = {};
+/** Natal: pohon kado di petak (x, y) rumah (koordinat rumah), digambar modul akhir tahun */
+export function housePohonKado(x: number, y: number, kado: number, badge = 0) {
+  return YARD_EXTRA.pohon ? YARD_EXTRA.pohon(HG, x, y, kado, badge) : '';
+}
 
 /** batas petak pekarangan di sekeliling denah (belakang sempit, depan lebih lebar untuk jalan & gerbang) */
 function yardBox(plan: HousePlan) {

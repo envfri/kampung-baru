@@ -1,6 +1,6 @@
 <script lang="ts">
   // Halaman depan: langit ikut jam pengunjung, rumah & pekarangan dengan pet acak, dua kolom di desktop.
-  import { petSVG, skyTime } from '@kb/shared';
+  import { petSVG, skyTime, musimTag, type Musim } from '@kb/shared';
   import AuthOptions from '../components/AuthOptions.svelte';
   import SocialLinks from '../components/SocialLinks.svelte';
   import { G } from '../lib/game.svelte';
@@ -12,7 +12,11 @@
   const sky = ['pagi', 'siang', 'sore', 'malam'].includes(wantSky) ? wantSky : skyTime(new Date().getHours());
   const seed = Number(q?.get('pets')) || Math.floor(Math.random() * 1e9);
   const pets = randomPets(seed);
-  const scene = heroScene(sky === 'malam', pets);
+  // Natal / Malam Tahun Baru (dari event yang berjalan, lihat /api/config): rumah berhias & sapaan musiman; ?musim= untuk pratinjau
+  const wantMusim = q?.get('musim') ?? '';
+  const musim = $derived<Musim | null>(['natal', 'tahunbaru'].includes(wantMusim) ? (wantMusim as Musim) : (G.config?.musim?.key ?? null));
+  const tag = $derived(musimTag(musim, wantMusim ? q?.get('lewat') === '1' : !!G.config?.musim?.lewat, G.config?.musim?.tahun ?? (wantMusim ? '2027' : '')));
+  const scene = $derived(heroScene(sky === 'malam', pets, musim));
   const lead = pets[0];
   const pet = (color: string, ear: string, extra: any = {}) => petSVG({ color, ear, pattern: 'polos', eyes: 'bulat', tail: 'bulat', ...extra });
   // Isi singkat tentang BUPI: membantu pemain baru (dan mesin pencari) tahu game apa ini
@@ -34,7 +38,7 @@
 
   <section class="hero">
     <div class="copy">
-      <span class="tag">Game pet kampung · gratis</span>
+      <span class="tag" class:musim={!!tag} data-musim={musim ?? ''}>{tag || 'Game pet kampung · gratis'}</span>
       <h1>BUPI</h1>
       <p class="lead">Rawat bupi-mu, hias rumah, dan kunjungi teman sekampung.</p>
       <div class="panel"><AuthOptions /></div>
@@ -91,6 +95,9 @@
   @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   .copy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; width: 100%; max-width: 420px; }
   .tag { display: inline-block; background: rgba(255, 253, 247, .85); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 var(--ink); }
+  /* sapaan musim: hijau cemara (Natal), biru malam berbintang emas (Tahun Baru) */
+  .tag.musim[data-musim='natal'] { background: #2F8A5B; color: #FFFDF7; }
+  .tag.musim[data-musim='tahunbaru'] { background: #23365F; color: #F2C94C; }
   h1 { margin: 2px 0 0; font-size: clamp(44px, 12vw, 64px); font-weight: 800; line-height: .95; letter-spacing: -.5px; color: var(--ink2); text-shadow: 0 3px 0 rgba(255, 255, 255, .55); }
   .land[data-sky='malam'] h1 { text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
   .lead { margin: 0; font-size: 17.5px; font-weight: 700; max-width: 30ch; color: var(--ink2); }

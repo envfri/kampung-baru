@@ -384,6 +384,10 @@ export const DEFAULT_SETTINGS = {
     gembul: ['Kekenyangan…', 'Olahraga dulu, kali ya?', 'Perutku bulat!'],
     tidur: ['Zzz…', 'Mimpi makan klepon…'],
     elus: ['Hihi, geli!', 'Lagi dong!', 'Sayang {nama}!'],
+    // celetukan musiman (diselipkan di antara celetukan biasa selama event Natal / Malam Tahun Baru berjalan)
+    natal: ['Lampunya kelap-kelip, cantik!', 'Ada kado buat aku nggak, {nama}?', 'Yuk, taruh kado di rumah teman!', 'Musim Natal di kampung hangat, ya.', 'Aku suka pohon cemaranya!'],
+    jelangtahun: ['Sebentar lagi tahun baru!', 'Nanti malam ke alun-alun, yuk!', 'Aku mau tiup terompet!', 'Jagung bakarnya wangi banget!', 'Kita lihat kembang api bareng, {nama}?'],
+    tahunbaru: ['Selamat tahun baru, {nama}!', 'Tahun baru, semangat baru!', 'Semoga tahun ini makin seru!', 'Kembang apinya kemarin keren!'],
   } as Record<string, any>,
   quests: {
     dailyCount: 3,
@@ -466,7 +470,7 @@ export const SETTINGS_HELP: Record<keyof Settings, string> = {
   health: 'Sakit ringan: pet sakit bila sejumlah kebutuhan (lowCount) di bawah ambang selama beberapa jam. Disembuhkan dengan makanan bertanda "menyembuhkan" (jamu). Pet tidak pernah mati.',
   weight: 'Berat badan: kelebihan kenyang × pengali menambah berat, turun sendiri per hari dan lewat olahraga (efek "berat" di Aktivitas). Mulai tampak gembul di angka chubbyAt.',
   crumbs: 'Remah & bulu rontok di lantai: muncul tiap beberapa menit sampai batas, disapu untuk koin (batas harian = jumlah remah berhadiah).',
-  speech: 'Celetukan pet per suasana hati (satu baris satu kalimat). {pet} = nama pet, {nama} = nama pemain. everySec = jeda rata-rata antar celetukan (detik).',
+  speech: 'Celetukan pet per suasana hati (satu baris satu kalimat). {pet} = nama pet, {nama} = nama pemain. everySec = jeda rata-rata antar celetukan (detik). Musiman: natal (selama event berdekorasi Natal), jelangtahun (event Kembang api, sebelum hitungMundur.at), tahunbaru (sesudahnya); diselipkan kira-kira 2 dari 5 celetukan saat pet senang / biasa / dielus.',
   house: 'Rumah: maxRooms = jumlah maksimal ruangan per pemain, termasuk kamar awal (bawaan 12: kamar + 4 ruangan Toko Bangunan + 7 ruangan Toko Mutiara, jadi semua jenis ruangan bisa dimiliki). Jenis ruangan, harga, dan ukurannya diatur sebagai item jenis Ruangan; ruangan boleh membawa barang bonus (Item › Ruangan › Barang bonus) yang masuk Tas sekali saat ruangan dibeli. Perluas ruangan: tiap pembelian menambah expandStep petak per sisi sampai maxSize (maks 14); harga koin per perluasan ke-1, ke-2, dst. di expandCoins (yang terakhir dipakai untuk seterusnya). Batas barang per ruangan ikut membesar sebanding luasnya.',
   notify: 'Waktu notifikasi otomatis: ambang kebutuhan pet & jeda jam, jam pengingat hadiah harian (WIB), jeda notifikasi kunjungan (menit). Nyala/mati dan teks tiap notifikasi diatur di Pusat notifikasi.',
   games: 'Mini-game Balai Main. Panen Buah & Tangkap Layangan: hadiah = skor × koin per poin (maks maxCoins). Ingat Jajanan: koin untuk 1–3 bintang. Balap Bakiak: koin per langkah. Gasing: koin per detik berputar. Panjat Pinang (hanya saat event berdekorasi bendera): koin untuk tiap seperempat tiang.',

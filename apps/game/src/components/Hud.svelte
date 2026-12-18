@@ -1,6 +1,6 @@
 <script lang="ts">
   import { mood, xpToNext, petSVG } from '@kb/shared';
-  import { G, needsNow, wearItems, fmt, settings, petLook, isSleeping } from '../lib/game.svelte';
+  import { G, needsNow, wearItems, fmt, settings, petLook, isSleeping, newsUnseen } from '../lib/game.svelte';
   import { needsSaving } from '../lib/account.svelte';
   import { working, gajiWaiting } from '../lib/kerja.svelte';
   import { I, COIN, PEARL } from '../lib/icons';
@@ -37,7 +37,7 @@
     </div>
     <div class="tools">
       <button class="tool" onclick={() => (G.sheet = 'notifs')} aria-label="Notifikasi{G.me.notificationsUnread ? `, ${G.me.notificationsUnread} belum dibaca` : ''}">{@html I.bell}{#if G.me.notificationsUnread}<span class="cnt">{G.me.notificationsUnread > 9 ? '9+' : G.me.notificationsUnread}</span>{/if}</button>
-      <button class="tool" onclick={() => (G.sheet = 'news')} aria-label="Kabar kampung">{@html I.news}</button>
+      <button class="tool" onclick={() => (G.sheet = 'news')} aria-label={newsUnseen() ? 'Kabar kampung, ada kabar baru' : 'Kabar kampung'}>{@html I.news}{#if newsUnseen()}<span class="dot"></span>{/if}</button>
       <button class="tool" onclick={() => (G.sheet = 'daily')} aria-label="Hadiah harian">{@html I.calendar}{#if !G.me.daily.claimedToday}<span class="dot"></span>{/if}</button>
       <button class="tool" onclick={() => (G.sheet = 'settings')} aria-label={needsSaving() ? 'Pengaturan, progres belum disimpan' : G.whatsNew ? 'Pengaturan, ada yang baru' : 'Pengaturan'}>{@html I.gear}{#if G.whatsNew || needsSaving()}<span class="dot"></span>{/if}</button>
     </div>

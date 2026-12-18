@@ -3,13 +3,14 @@
   // Rumah tersambung: semua ruangan (kamar, ruang tamu, dapur, kamar mandi, halaman, ...) tampil sekaligus sebagai satu rumah.
   // Pet berjalan antarruangan lewat pintu; kamera mengikuti ruangan pet, bisa digeser/dicubit, atau melihat seluruh rumah.
   import { onDestroy, onMount, tick as svelteTick, untrack } from 'svelte';
-  import { roomMood, premiumMoodSVG, HOUSE_WALL_H, fits, occupied, petSpot, footprint, ROOM_SPOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, isBedItem, mulberry32, photoScene, ALUN_ITEMS, ALUN_NIGHT_ITEMS, ALUN_LAYOUT, ALUN_ROOM, ALUN_W, ALUN_D, SQUARE_ACTS, SQUARE_SNACKS, SQUARE_EVENT_SNACKS, alunEventItems, squareShow, SQUARE_SHOWS, squareNight, pondSeats, paradeAt, paradePoint, PARADE, PARADE_LEN, PARADE_SPEED, PARADE_GAP, keretaAt, keretaCars, keretaSeat, KERETA, BIANGLALA, gondolaAngle, filmAt, FILMS, alunGroundSVG, alunIslandPoly, alunNightSVG, bianglalaBulbsSVG, keretaCarSVG, gondolaPos, BIANG_HUB, ondelSVG, festoonSVG, lampHead, speechSVG, swooshSVG, dustSVG, fireworkSVG, houseLayout, houseLayers, houseCrumbs, houseDraws, houseDrawOrder, houseBounds, houseIso, houseYardSVG, houseYardBounds, skyTime, petMarkup, HOUSE_PET_SCALE, HOUSE_T, BARENG_GAMES, RONDA_SEATS, RONDA_LIFT, rondaNightSVG, LUDO_JOIN_SEAT, LUDO_MAT_SPOTS, type RoomSpot, type HouseRoomArt, type HouseDraw, type HousePlan } from '@kb/shared';
+  import { roomMood, premiumMoodSVG, HOUSE_WALL_H, fits, occupied, petSpot, footprint, ROOM_SPOTS, ACTIVITY_ANIMS, ACTIVITY_SPOTS, activityFits, isBedItem, mulberry32, photoScene, ALUN_ITEMS, ALUN_NIGHT_ITEMS, ALUN_LAYOUT, ALUN_ROOM, ALUN_W, ALUN_D, SQUARE_ACTS, SQUARE_SNACKS, SQUARE_EVENT_SNACKS, alunEventItems, squareShow, SQUARE_SHOWS, squareNight, pondSeats, paradeAt, paradePoint, PARADE, PARADE_LEN, PARADE_SPEED, PARADE_GAP, keretaAt, keretaCars, keretaSeat, KERETA, BIANGLALA, gondolaAngle, filmAt, FILMS, alunGroundSVG, alunIslandPoly, alunNightSVG, bianglalaBulbsSVG, keretaCarSVG, gondolaPos, BIANG_HUB, ondelSVG, festoonSVG, lampHead, speechSVG, swooshSVG, dustSVG, fireworkSVG, houseLayout, houseLayers, houseCrumbs, houseDraws, houseDrawOrder, houseBounds, houseIso, houseYardSVG, houseYardBounds, housePohonKado, skyTime, petMarkup, HOUSE_PET_SCALE, HOUSE_T, BARENG_GAMES, RONDA_SEATS, RONDA_LIFT, rondaNightSVG, LUDO_JOIN_SEAT, LUDO_MAT_SPOTS, type RoomSpot, type HouseRoomArt, type HouseDraw, type HousePlan } from '@kb/shared';
   import { H, enterHouse, leaveHouse, bubble as hbubble, emote as hemote, ACT_SAY, SQUARE, takePhoto } from '../lib/house.svelte';
   import { startGame, inGameNow, BG } from '../lib/bareng.svelte';
   import { EMOTE_ICON } from '../lib/houseArt';
   import { api, ApiError, rid } from '../lib/api';
   import { G, items, item, wearItems, run, post, fx, toast, fail, merge, activeDecor, activeDecors, curRoom, effText, petLook, isSleeping, setSleep, sayLine, settings, serverNow, movePlanRoom, setMirror } from '../lib/game.svelte';
   import { sfx } from '../lib/sfx';
+  import { kadoPlaceNow, kadoOpenNow, taruhKado } from '../lib/kado';
   import { ALUN, PREVIEW, localNow, tzMin, hitungPhaseNow, type RideKind } from '../lib/alun.svelte';
   import { JP, type JepretSnap, type JepretPet } from '../lib/jepret.svelte';
   import { working, gajiWaiting, petFree } from '../lib/kerja.svelte';
@@ -61,10 +62,59 @@
   const planSig = $derived(plan.sig);
   /** naik setiap denah berubah: aktivitas / jalan ke kasur yang masih berjalan berhenti (koordinatnya sudah usang) */
   let planGen = 0;
-  /** petak yang tertutup mebel (koordinat rumah) */
+  // ruangan yang difokuskan: di rumah sendiri = ruangan aktif (ikut pet), saat berkunjung = ruangan pet sendiri
+  let visitFocus = $state('');
+  const focusId = $derived(square ? ALUN_ROOM : mode === 'home' ? (curRoom()?.id ?? plan.rooms[0]?.id ?? '') : plan.byId.has(visitFocus) ? visitFocus : (plan.rooms[0]?.id ?? ''));
+  /** Natal: cemara hias di pekarangan & pohon kado di dalam ruangan (selama event Natal, atau selama masih ada kado yang belum dibuka) + kotak kado di bawahnya */
+  const yardKado = $derived(mode === 'visit' ? Number(G.visit?.kado?.under ?? 0) : mode === 'home' ? Number(G.me?.akhir?.kado?.unopened ?? 0) : 0);
+  const yardTree = $derived(!square && (activeDecors().has('natal') || yardKado > 0));
+  /**
+   * Natal: pohon kado di ruangan yang dilihat kamera (pekarangan sering di luar layar HP), di petak kosong
+   * terdekat dari sudut belakang: bukan petak depan pintu, bukan tempat berdiri pet, dan tidak memutus jalan.
+   * Hanya digambar & menghalangi jalan; tidak masuk `occ` (letak pintu antarruangan tidak berubah).
+   */
+  const pohonSpot = $derived.by<[number, number] | null>(() => {
+    if (!yardTree || square || planning || editId !== null) return null;
+    const r = plan.byId.get(focusId);
+    if (!r) return null;
+    const o = occ.get(r.id) ?? new Set<string>();
+    const ps = petSpot(layoutOf(roomOf(r.id)), itemMap, r.size);
+    const pk = `${Math.floor(ps[0])},${Math.floor(ps[1])}`;
+    // petak di depan / di belakang setiap pintu ruangan ini (koordinat ruangan)
+    const door = new Set<string>();
+    for (const dr of plan.doors) {
+      if (dr.a !== r.id && dr.b !== r.id) continue;
+      const line = dr.b === r.id ? dr.line : dr.line - 1;
+      door.add(dr.axis === 'x' ? `${line - r.gx},${dr.at - r.gy}` : `${dr.at - r.gx},${line - r.gy}`);
+    }
+    // banyak petak yang bisa dicapai pet dari tempat berdirinya (tanpa petak `skip`)
+    const reach = (skip: string) => {
+      const seen = new Set<string>([pk]), q = [pk];
+      while (q.length) {
+        const [x, y] = q.pop()!.split(',').map(Number);
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const k = `${nx},${ny}`;
+          if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.d || seen.has(k) || o.has(k) || k === skip) continue;
+          seen.add(k); q.push(k);
+        }
+      }
+      return seen;
+    };
+    const all = reach('');
+    for (let t = 0; t <= r.w + r.d - 2; t++)
+      for (let x = Math.max(0, t - r.d + 1); x <= Math.min(t, r.w - 1); x++) {
+        const k = `${x},${t - x}`;
+        if (o.has(k) || door.has(k) || k === pk) continue;
+        if (all.has(k) && reach(k).size !== all.size - 1) continue;
+        return [r.gx + x, r.gy + t - x];
+      }
+    return null;
+  });
+  /** petak yang tertutup mebel (koordinat rumah); juga petak pohon kado Natal */
   const blocked = $derived.by(() => {
     const s = new Set<string>();
     for (const r of plan.rooms) for (const k of occ.get(r.id) ?? []) { const [x, y] = k.split(',').map(Number); s.add(`${x + r.gx},${y + r.gy}`); }
+    if (pohonSpot) s.add(`${pohonSpot[0]},${pohonSpot[1]}`);
     return s;
   });
   const roomAt = (p: [number, number] | null | undefined) => (p ? plan.at(p[0], p[1]) : undefined);
@@ -106,9 +156,6 @@
     const t = near[Math.floor(Math.random() * near.length)] ?? [10, ALUN_D - 1];
     return [t[0] + 0.5, t[1] + 0.5];
   }
-  // ruangan yang difokuskan: di rumah sendiri = ruangan aktif (ikut pet), saat berkunjung = ruangan pet sendiri
-  let visitFocus = $state('');
-  const focusId = $derived(square ? ALUN_ROOM : mode === 'home' ? (curRoom()?.id ?? plan.rooms[0]?.id ?? '') : plan.byId.has(visitFocus) ? visitFocus : (plan.rooms[0]?.id ?? ''));
 
   const petData = $derived<any>(mode === 'visit' ? G.visit?.pet : G.me.pet);
   const asleep = $derived(!!petData && G.now > 0 && isSleeping(petData));
@@ -260,15 +307,14 @@
   onMount(() => { const t = setInterval(() => { sky = skyTime(new Date().getHours()); }, 60_000); return () => clearInterval(t); });
   /** pekarangan tampil di rumah sendiri & rumah teman (tidak saat mengatur denah: ruangan bisa terpisah-pisah) */
   const showYard = $derived(!square && !planning);
-  /** Natal: cemara hias di pekarangan (selama event Natal, atau selama masih ada kado yang belum dibuka) + kotak kado di bawahnya */
-  const yardKado = $derived(mode === 'visit' ? Number(G.visit?.kado?.under ?? 0) : mode === 'home' ? Number(G.me?.akhir?.kado?.unopened ?? 0) : 0);
-  const yardTree = $derived(!square && (activeDecors().has('natal') || yardKado > 0));
   // satu string SVG: dibuat ulang hanya bila letak ruangan berubah, siang ↔ malam, atau cemara/kado berubah
   let yardKey = '', yardStr = '';
   const yardHtml = $derived.by(() => {
     if (!showYard) return '';
-    const k = `${plan.sig}|${sky === 'malam'}|${yardTree}|${yardKado}`;
-    if (k !== yardKey) { yardKey = k; yardStr = houseYardSVG(plan, sky === 'malam', yardTree ? { tree: true, kado: yardKado } : undefined); }
+    // kado ditumpuk di bawah pohon kado di dalam ruangan (bila ada); cemara pekarangan tinggal hiasan
+    const yk = pohonSpot ? 0 : yardKado;
+    const k = `${plan.sig}|${sky === 'malam'}|${yardTree}|${yk}`;
+    if (k !== yardKey) { yardKey = k; yardStr = houseYardSVG(plan, sky === 'malam', yardTree ? { tree: true, kado: yk } : undefined); }
     return yardStr;
   });
   /** batas pandang kamera: pekarangan (bila tampil) atau rumah saja */
@@ -307,7 +353,14 @@
     const hide = new Set(ONDEL_IDX.filter((_, k) => ondelAway[k]).map((i) => `f:${ALUN_ROOM}:${i}`));
     return fixedDraws.filter((d) => !hide.has(d.key));
   });
-  const draws = $derived<Draw[]>([...shownFixed, ...(square ? [FESTOON] : []), ...petDraws, ...budDraws, ...npcDraws, ...moverDraws].sort(houseDrawOrder));
+  /** pohon kado Natal (lihat pohonSpot); di rumah sendiri lencana angka = kado yang menunggu dibuka */
+  const pohonDraw = $derived.by<Draw | null>(() => {
+    if (!pohonSpot) return null;
+    const [x, y] = pohonSpot;
+    const badge = mode === 'home' && kadoOpenNow() ? yardKado : 0;
+    return { key: 'pohonkado', d: x + y + 1, h: `<g class="pohonkado" role="button" aria-label="Pohon kado">${housePohonKado(x, y, yardKado, badge)}</g>`, b: [x, y, x + 1, y + 1] };
+  });
+  const draws = $derived<Draw[]>([...shownFixed, ...(pohonDraw ? [pohonDraw] : []), ...(square ? [FESTOON] : []), ...petDraws, ...budDraws, ...npcDraws, ...moverDraws].sort(houseDrawOrder));
   /** gerbong kereta di rel belakang & kiri (dan penumpangnya) digambar di balik pagar & semak */
   const drawsBehind = $derived(square ? draws.filter((d) => d.behind) : []);
   const drawsFront = $derived(square ? draws.filter((d) => !d.behind) : draws);
@@ -2628,7 +2681,9 @@
       if (r) sfx.tap();
       return;
     }
-    if (menu) { menu = null; if (!t.closest('.furn, .spot')) return; }
+    if (menu) { menu = null; if (!t.closest('.furn, .spot, .pohonkado')) return; }
+    // pohon kado Natal: di rumah sendiri membuka kado, saat berkunjung menaruh kado untuk teman
+    if (t.closest('.pohonkado') && !G.edit) { tapPohon(); return; }
     const cr = t.closest('.crumb') as SVGElement | null;
     if (cr && homeLive) return sweepCrumb(Number(cr.dataset.c), e);
     const bd = t.closest('.bud') as SVGElement | null;
@@ -2685,6 +2740,16 @@
     if (!at) return;
     if (mode === 'visit') { const me = comps.get(SELF); if (me && !selfBusy) { compWalk(me, [at]); sfx.tap(); } return; }
     if (walkTo(at[0], at[1])) sfx.tap();
+  }
+
+  /** ketuk pohon kado: di rumah sendiri buka daftar kado; saat berkunjung taruh kado untuk teman */
+  function tapPohon() {
+    sfx.tap();
+    if (mode === 'home') { G.sheet = 'kado'; return; }
+    if (mode !== 'visit') return;
+    if (kadoPlaceNow()) return taruhKado();
+    const n = yardKado;
+    toast(n ? `Ada ${n} kado di bawah pohon ${G.visit?.owner?.display_name ?? 'temanmu'}.` : `Pohon Natal ${G.visit?.owner?.display_name ?? 'temanmu'}.`);
   }
 
   async function tapPet() {
@@ -3353,5 +3418,11 @@
   :global(:root.reduce-motion) .room :global(.ngakak) { animation: none; opacity: 1; }
   :global(:root.reduce-motion) .fwb { animation: none; opacity: .9; transform: translate(-50%, -50%) scale(1); }
   :global(:root.reduce-motion) .bubble { animation: none; }
+  /* pohon kado Natal: bisa diketuk; lencana angka kado yang menunggu dibuka berdenyut pelan */
+  .room :global(.pohonkado) { cursor: pointer; }
+  .room :global(.pk-badge) { animation: pkbob 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pkbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .room :global(.pk-badge) { animation: none; } }
+  :global(:root.reduce-motion) .room :global(.pk-badge) { animation: none; }
   :global(:root.reduce-motion) .room :global(:is(.pet, .opet)[class*='pose-'] .pet-bob), :global(:root.reduce-motion) .menu { animation: none; }
 </style>
