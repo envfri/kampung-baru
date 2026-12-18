@@ -24,7 +24,7 @@ let app: any;
 let db: any;
 before(async () => { ({ app, db } = await buildApp({ memoryDb: true, logger: false, rateLimit: false, worker: false })); });
 after(async () => app?.close());
-beforeEach(async () => { setSahabatRandom(() => Math.random()); await setWindow(null, EDISI_NATAL.until); });
+beforeEach(async () => { setSahabatRandom(() => Math.random()); await setWindow(null, saleEnd()); });
 
 function client() {
   let cookie = '';
@@ -60,6 +60,8 @@ async function adminEdit(a: any, id: string, patch: Record<string, unknown>) {
   const it = (await a.get('/api/admin/items')).body.items.find((i: any) => i.id === id);
   return a.put(`/api/admin/items/${id}`, { ...it, ...patch });
 }
+/** masa jual untuk uji: tanggal asli selama masih berlaku, sesudahnya 30 hari ke depan (uji pembelian tidak kedaluwarsa setelah 6 Januari 2027) */
+const saleEnd = () => (Date.parse(EDISI_NATAL.until) > Date.now() + 86_400_000 ? EDISI_NATAL.until : new Date(Date.now() + 30 * 86_400_000).toISOString());
 /** masa jual kedua sahabat Edisi Natal (langsung di database) */
 async function setWindow(from: string | null, to: string | null) {
   if (!db) return;
@@ -99,6 +101,7 @@ function shown(svg: string) {
 }
 
 test('paket 24: dua sahabat Edisi Natal di Toko Mutiara, 25 Mutiara, dijual sampai 6 Januari 2027 23.59 WIB', async () => {
+  await setWindow(null, EDISI_NATAL.until); // nilai bawaan paket
   assert.deepEqual(SAHABAT_NATAL, ['beruang', 'rusa']);
   assert.equal(SAHABAT_BIASA.length, 9);
   assert.equal(SAHABAT_SPECIES.length, 11);
@@ -283,6 +286,7 @@ test('sahabat besar tidak pernah naik ke kepala pet: Beruang Es jadi bantal, Rus
 });
 
 test('Album: bagian Edisi Natal — siluet selama dijual, tersembunyi sesudahnya, yang dimiliki selalu tampil', async () => {
+  await setWindow(null, EDISI_NATAL.until); // nilai bawaan paket
   const cat = await getCatalog(db);
   const sale = (now: number) => (sp: any) => purchasable(cat, cat.byId.get(SAHABAT_INFO[sp as 'rusa'].item), now);
   const during = new Date('2026-12-20T05:00:00Z').getTime(), last = new Date('2027-01-06T16:58:00Z').getTime(), afterEnd = new Date('2027-01-06T17:00:00Z').getTime();
