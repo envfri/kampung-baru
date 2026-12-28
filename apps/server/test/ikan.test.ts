@@ -19,6 +19,10 @@ let app: any;
 let db: any;
 before(async () => {
   ({ app, db } = await buildApp({ memoryDb: true, logger: false, rateLimit: false, worker: false }));
+  // event bertanggal (Natal, Malam Tahun Baru ×1,25) ikut tanggal hari ini: dimatikan supaya batas koin di uji ini
+  // tidak bergantung kapan uji dijalankan (Pekan Ceria bawaan ×1,2 tetap)
+  await db.query(`update events set active = false where id in ('natal-2026', 'tahunbaru-2026')`);
+  invalidateCaches();
 });
 after(async () => app?.close());
 
