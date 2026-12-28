@@ -343,10 +343,15 @@ test('whatsapp webhook: tanda tangan, STOP/MULAI dari pemain, status gagal, even
   assert.equal((await c.get('/api/me')).body.notifyPrefs.whatsapp, true);
 
   // status gagal dari Klik Flow
-  const k = sent.length;
   await payFor(id);
-  await waitSent(k + 1);
-  const row = await db.one(`select message_id from outbox where channel = 'whatsapp' and user_id = $1 and kind = 'payment_paid' and status = 'sent' order by id desc limit 1`, [id]);
+  // tunggu pesan pembayarannya sendiri tercatat terkirim (bukan sekadar "ada satu pesan lagi": balasan MULAI di atas
+  // dikirim di latar dan bisa tiba lebih dulu, sehingga baris outbox pembayaran belum ada saat dibaca)
+  let row: any;
+  for (let i = 0; i < 100 && !row; i++) {
+    row = await db.one(`select message_id from outbox where channel = 'whatsapp' and user_id = $1 and kind = 'payment_paid' and status = 'sent' order by id desc limit 1`, [id]);
+    if (!row) await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.ok(row, 'pesan pembayaran tercatat terkirim');
   await hook({ id: 'evt_' + randomUUID().replace(/-/g, ''), type: 'message.status', created: new Date().toISOString(), data: { message_id: Number(row.message_id), status: 'failed', error: 'Nomor tidak aktif' } });
   const after = await db.one(`select status, delivery, error from outbox where message_id = $1`, [row.message_id]);
   assert.deepEqual(after, { status: 'failed', delivery: 'failed', error: 'Nomor tidak aktif' });

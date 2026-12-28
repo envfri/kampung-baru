@@ -1,6 +1,6 @@
 {
   "name": "bupi",
-  "version": "0.52.0",
+  "version": "0.53.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -47,6 +47,10 @@
     "test:e2e:undang": "node scripts/e2e-undang.mjs",
     "test:e2e:akhirtahun": "node scripts/e2e-akhirtahun.mjs",
     "test:e2e:musim": "node scripts/e2e-musim.mjs",
+    "test:e2e:rumah-luar": "node scripts/e2e-rumah-luar.mjs",
+    "test:e2e:rumah-dalam": "node scripts/e2e-rumah-dalam.mjs",
+    "test:e2e:rumah-hobi": "node scripts/e2e-rumah-hobi.mjs",
+    "test:e2e:busana": "node scripts/e2e-busana.mjs",
     "icons": "node --import tsx scripts/make-icons.mjs",
     "sahabat-sheet": "node --import tsx scripts/sahabat-sheet.mjs",
     "site-assets": "node --import tsx scripts/site-assets.mjs",

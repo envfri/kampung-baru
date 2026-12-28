@@ -152,7 +152,9 @@ test('paket 28: 2 ruangan luar + 25 mebel koin di Toko Bangunan, 2 lantai khusus
     assert.equal(ITEMS[r.bonus].kind, 'furniture');
     assert.ok(ITEMS[r.bonus].price_coin <= 100, `${id}: bonusnya mebel kecil`);
     assert.ok(it.description.includes(ITEMS[r.bonus].name), `${id}: deskripsi menyebut bonusnya`);
-    assert.deepEqual([it.art.key, it.art.type], ['luar', 'builtin']);
+    assert.deepEqual([it.art.key, it.art.type], [RUMAH_LUAR_ROOMS.find((x) => x.id === id)!.icon, 'builtin']);
+    // ikon toko memakai lantai khusus & mebel khasnya (bukan rumput polos)
+    assert.notEqual(itemIcon(it as any), itemIcon({ ...it, art: { type: 'builtin', key: 'luar', colors: it.art.colors } } as any), `${id}: ikon bertema`);
   }
   // lantai khusus: tidak dijual, tanpa harga, tidak bisa dijual kembali, menunjuk ruangannya
   assert.equal(FLOORS.length, 2);

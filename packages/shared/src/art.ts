@@ -1910,7 +1910,8 @@ export function itemIcon(item: ItemLike) {
     const outdoor = (item.data?.theme ?? (a.type === 'builtin' ? a.key : 'dalam')) === 'luar';
     const def = ROOMS[outdoor ? 'luar' : 'dalam'].colors;
     // ruangan bertema (registerRoomLooks): ikon memakai dinding, lantai & mebel khasnya sendiri
-    const look = a.type === 'builtin' && !outdoor ? ROOM_LOOKS[a.key] : undefined;
+    // (ruangan luar bertema, mis. Teras Depan: lantai & mebel khasnya di dalam pagar)
+    const look = a.type === 'builtin' ? ROOM_LOOKS[a.key] : undefined;
     const wallIt = { art: look ? { type: 'builtin', key: look.wall } : { type: 'builtin', key: 'polos', colors: { main: col(c.main, def.main), accent: col(c.main, def.main) } } } as unknown as ItemLike;
     const floorIt = { art: look ? { type: 'builtin', key: look.floor } : { type: 'builtin', key: outdoor ? 'rumput' : 'papan', colors: { main: col(c.accent, def.accent), accent: shade(col(c.accent, def.accent), -0.08) } } } as unknown as ItemLike;
     const g = G({ ox: 32, oy: 10, t: 9, h: 4.5 });

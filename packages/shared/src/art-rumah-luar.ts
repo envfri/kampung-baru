@@ -8,7 +8,7 @@
 // arah (floorText). Kelas gerak yang dipakai sudah ada di game: blink, flicker, swim, water, swing, canopy.
 import {
   INK, P, shade, registerArt, registerSurfaces, C3, f1, at3, rk, inkLine, thinLine, wisp, hull, prism, ovalTub, lathe, flatE, frontArc, glowC, shadowE, flame,
-  type IsoCtx, type FurnDef, type FloorPattern,
+  type IsoCtx, type FurnDef, type FloorPattern, registerRoomLooks,
 } from './art';
 import { SCENE_KIT } from './art-toko3';
 
@@ -1096,3 +1096,9 @@ registerSurfaces(
 
 /** kunci gambar paket konten 28 (untuk uji & galeri) */
 export const RUMAH_LUAR_ART = { teras: Object.keys(TERAS), taman: Object.keys(TAMAN), umum: Object.keys(UMUM), floor: FLOOR_KEYS };
+
+// ikon toko kedua ruangan luar: lantai khusus & satu mebel khasnya di dalam pagar (bukan rumput polos)
+registerRoomLooks({
+  terasdepan: { label: 'Teras Depan', colors: { main: '#D9B26A', accent: '#C9764E' }, wall: 'polos', floor: 'terastegel', furn: { key: 'teraskursi', w: 1, d: 1 } },
+  tamanbelakang: { label: 'Taman Belakang', colors: { main: '#D9B26A', accent: '#7FC06A' }, wall: 'polos', floor: 'tamanrumput', furn: { key: 'tamantempayan', w: 1, d: 1 } },
+});

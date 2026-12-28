@@ -39,9 +39,28 @@ export const REPO_URL = 'https://github.com/envfri/kampung-baru';
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.53.0',
+    date: '2026-12-28',
+    title: 'Rumah Besar: 6 ruangan & 88 barang koin baru',
+    summary: 'Enam ruangan baru yang dibeli dengan koin, puluhan perabot untuk teras, taman, ruang makan, ruang belajar, ruang olahraga dan garasi, serta 16 pakaian baru di Butik. Rumahmu kini bisa sampai 18 ruangan.',
+    items: [
+      { kind: 'baru', text: 'Enam ruangan baru di Toko Bangunan, semuanya dibeli dengan koin: Teras Depan (500), Ruang Belajar (650), Ruang Makan (800), Ruang Olahraga (950), Garasi & Bengkel (1.200), dan Taman Belakang (1.500). Tiap ruangan datang dengan lantai khususnya (ruangan dalam juga dengan dinding khusus) dan satu perabot bonus. Rumah kini bisa sampai 18 ruangan.', player: true },
+      { kind: 'baru', text: 'Teras & taman (Toko Bangunan): 25 perabot baru, di antaranya Ayunan Sofa Kanopi, Lincak Bambu, Kursi Rotan Teras, Gazebo Joglo, Kolam Koi Air Terjun, Panggangan Bata, Api Unggun, Kursi Malas Kayu, dan aneka pot tanaman.', player: true },
+      { kind: 'baru', text: 'Ruang makan & ruang belajar (Toko Mebel): 24 perabot baru, di antaranya Meja Makan Bundar Putar, Lemari Makan Kasa, Bufet Jati, Tudung Saji Anyaman, Rak Buku Tinggi Bertangga, Meja Komputer, Bola Dunia Berdiri, Papan Tulis Beroda, dan Meja Sains Mini.', player: true },
+      { kind: 'baru', text: 'Ruang olahraga & garasi: 23 perabot baru. Di Toko Mebel ada Sepeda Statis Pro, Samsak Berdiri, Bangku Angkat Beban, Trampolin Mini, dan Podium Juara; di Toko Bangunan ada Skuter Klasik, Sepeda Onthel, Meja Kerja Bengkel, Lemari Perkakas Beroda, dan Rak Helm.', player: true },
+      { kind: 'baru', text: 'Butik Benang: 16 pakaian koin baru. Tiga padu-padan lengkap, yaitu Senam Pagi (Jaket Training, Ikat Kepala Senam, Handuk Leher, Barbel Mini), Montir Cilik (Wearpack Montir, Topi Montir, Kacamata Bengkel, Kunci Inggris), dan Kutu Buku (Kardigan, Kacamata Baca, Tudung Buku, Setumpuk Buku), plus Topi Anyaman Pandan, Celemek Berkebun, Serbet Makan, dan Gembor Mini.', player: true },
+      { kind: 'baru', text: 'Lebih dari 60 perabot baru bisa dipakai pet: berayun di ayunan sofa, ngaso di gazebo, bakar jagung, memberi makan koi, membaca di rak buku, memutar bola dunia, gowes sepeda statis, meninju samsak, sampai naik skuter.', player: true },
+      { kind: 'baru', text: 'Barang besar untuk ditabung: sebelumnya perabot koin termahal 240 koin, kini ada Skuter Klasik (1.500), Kolam Koi Air Terjun (1.200), Gazebo Joglo (900), dan beberapa perabot 300–450 koin.', player: true },
+      { kind: 'ubah', text: 'Atur denah lebih rapi untuk rumah besar: di layar HP, label nama ruangan tidak lagi saling menutupi. Ruangan lain bisa dipilih lewat deretan nama di kartu Atur denah atau dengan memperbesar tampilan.', player: true },
+      { kind: 'ubah', text: 'Admin: batas rumah bawaan naik 12 → 18 ruangan (Pengaturan › house.maxRooms; angka yang sudah Anda ubah sendiri tidak disentuh). Pengumuman "Rumah makin besar: 6 ruangan baru!" dengan tombol Ke Toko Bangunan dipasang sekali saat paket terpasang dan tampil 14 hari (bisa diubah/dihapus). Tujuan tombol pengumuman baru: Toko Bangunan, Toko Mebel, Butik. Semua harga ruangan & barang bisa diubah di menu Item.' },
+      { kind: 'ubah', text: 'Teknis: paket konten 28 (seed-rumah-luar, pack_rumahluar28), 29 (seed-rumah-dalam, pack_rumahdalam29), 30 (seed-rumah-hobi, pack_rumahhobi30), 31 (seed-busana, pack_busana31): 108 item (6 ruangan, 88 barang koin yang dijual, 14 barang khusus ruangan) dan 62 aktivitas mebel; gambar di art-rumah-luar/-dalam/-hobi & art-busana. Migrasi 037_rumah_18_ruangan.sql. Ikon ruangan luar bertema memakai registerRoomLooks. seedKabarRilis (pengumuman rilis sekali, setelah barangnya ada). Uji baru: rumah-luar/-dalam/-hobi, busana, rumah-besar (gabungan); e2e-rumah-luar/-dalam/-hobi, e2e-busana. Uji Kolam Pancing & e2e kamar mandi 2 tidak lagi bergantung tanggal/promo.' },
+    ],
+  },
+  {
     version: '0.52.0',
     date: '2026-12-18',
     title: 'Kampung Berhias Natal & Tahun Baru',
+    commits: ['1af5786'],
     summary: 'Pohon kado kini ada di ruanganmu, Kabar kampung punya tombol langsung ke tujuan, dua set Mutiara baru, pakaian rajut & pesta, dan suasana Natal–Tahun Baru di seluruh kampung.',
     items: [
       { kind: 'baru', text: 'Pohon kado di dalam rumah: selama Natal, pohon cemara dengan kado dari teman berdiri di sudut ruangan yang sedang kamu lihat. Ketuk pohonnya untuk melihat & membuka kado; saat berkunjung, ketuk pohon teman untuk menaruh kado. Sudah punya Pohon Cemara Hias atau Pohon Cemara Besar? Kadonya ditumpuk di depan pohonmu sendiri.', player: true },

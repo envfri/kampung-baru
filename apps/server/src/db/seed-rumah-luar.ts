@@ -20,9 +20,9 @@ const F = (id: string, name: string, description: string, price: number, key: st
 
 /** dua ruangan luar: ukuran, harga koin, lantai khusus, mebel bonus, warna ikon (accent = warna lantai) */
 export const RUMAH_LUAR_ROOMS = [
-  { id: 'teras-depan', name: 'Teras Depan', size: 5, price: 500, floor: 'fl-tegelteras', bonus: 'teras-keset', colors: { main: '#D9B26A', accent: '#C9764E' },
+  { id: 'teras-depan', name: 'Teras Depan', size: 5, price: 500, floor: 'fl-tegelteras', bonus: 'teras-keset', icon: 'terasdepan', colors: { main: '#D9B26A', accent: '#C9764E' },
     description: 'Teras terbuka 5×5 berlantai tegel terakota, tempat duduk sore dan menyambut tamu. Sudah termasuk Keset Selamat Datang.' },
-  { id: 'taman-belakang', name: 'Taman Belakang', size: 7, price: 1500, floor: 'fl-rumputtaman', bonus: 'taman-tempayan', colors: { main: '#D9B26A', accent: '#7FC06A' },
+  { id: 'taman-belakang', name: 'Taman Belakang', size: 7, price: 1500, floor: 'fl-rumputtaman', bonus: 'taman-tempayan', icon: 'tamanbelakang', colors: { main: '#D9B26A', accent: '#7FC06A' },
     description: 'Taman terbuka 7×7 berumput pangkas rapi, lapang untuk gazebo dan kolam koi. Sudah termasuk Tempayan Teratai.' },
 ] as const;
 
@@ -30,7 +30,7 @@ export const RUMAH_LUAR_ITEMS: SeedItem[] = [
   // ruangan luar (koin): lantai awal = lantai khususnya
   ...RUMAH_LUAR_ROOMS.map((r): SeedItem => ({
     id: r.id, kind: 'room', name: r.name, description: r.description, price_coin: r.price, price_pearl: 0, sell_coin: 0, shop: 'bangunan',
-    art: { type: 'builtin', key: 'luar', colors: { ...r.colors } }, data: { size: r.size, theme: 'luar', floor: r.floor, bonusItems: [r.bonus, r.floor] },
+    art: { type: 'builtin', key: r.icon, colors: { ...r.colors } }, data: { size: r.size, theme: 'luar', floor: r.floor, bonusItems: [r.bonus, r.floor] },
   })),
   // Teras Depan
   F('teras-ayunan-sofa', 'Ayunan Sofa Kanopi', 'Ayunan sofa berbantal dengan kanopi kain bergaris merah. Pet bisa duduk berayun pelan.', 420, 'terasayunan', { w: 2, d: 1 }),
