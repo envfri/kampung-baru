@@ -9,6 +9,9 @@ export const KABAR_LINKS: [string, string][] = [
   ['/#kado', 'Lihat kado'],
   ['/#mutiara', 'Ke Toko Mutiara'],
   ['/#shop', 'Ke toko'],
+  ['/#bangunan', 'Ke Toko Bangunan'],
+  ['/#mebel', 'Ke Toko Mebel'],
+  ['/#butik', 'Ke Butik'],
   ['/#alun', 'Ke alun-alun'],
   ['/#map', 'Ke peta kampung'],
   ['/#quests', 'Lihat tugas'],
@@ -58,3 +61,16 @@ export const KABAR_AKHIR_TAHUN_2026: KabarSeed[] = [
     from: '2027-01-01T00:00:00+07:00', to: '2027-01-04T00:00:00+07:00',
   },
 ];
+
+/** pengumuman rilis yang dipasang sekali saat paketnya terpasang; tampil `days` hari sejak dipasang */
+export interface KabarRilis { key: string; title: string; body: string; days: number; url?: string; cta?: string; needs: string[] }
+/** Paket Rumah Besar (paket konten 28–31): dipasang setelah keenam ruangan barunya ada di katalog */
+export const KABAR_RUMAH_BESAR: KabarRilis = {
+  key: 'pack_kabar_rumahbesar',
+  title: 'Rumah makin besar: 6 ruangan baru!',
+  body: 'Enam ruangan baru di Toko Bangunan, semuanya dibeli dengan koin: Teras Depan, Ruang Makan, Ruang Belajar, Ruang Olahraga, Garasi & Bengkel, dan Taman Belakang. Ada puluhan perabot baru di Toko Mebel & Toko Bangunan dan pakaian baru di Butik Benang. Rumahmu kini bisa sampai 18 ruangan!',
+  days: 14,
+  url: '/#bangunan',
+  cta: 'Ke Toko Bangunan',
+  needs: ['teras-depan', 'taman-belakang', 'ruang-makan', 'ruang-belajar', 'ruang-olahraga', 'garasi-bengkel'],
+};

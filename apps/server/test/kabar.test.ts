@@ -13,8 +13,8 @@ config.adminPassword = 'rahasia-sekali-123';
 const { buildApp } = await import('../src/app');
 const { invalidateCaches, getSettings } = await import('../src/lib/core');
 const { setAkhirClock, akhirReminders, HITUNG_REMIND_MIN, KADO_REMIND_LATE_MS } = await import('../src/lib/akhirtahun');
-const { seedKabarAkhirTahun, PACK_KABAR_KEY } = await import('../src/db/seed-kabar');
-const { DEFAULT_SETTINGS, KABAR_LINKS, KABAR_LINK_LABEL, KABAR_AKHIR_TAHUN_2026, kabarCta, NOTIFY_EVENTS, wibMs, musimOf, musimSpeechKey, tahunBaruLewat, keeperMusim, musimTag, KEEPER_MUSIM, HERO_MUSIM, builtinCatalog, renderPet } = await import('@kb/shared');
+const { seedKabarAkhirTahun, seedKabarRilis, PACK_KABAR_KEY } = await import('../src/db/seed-kabar');
+const { DEFAULT_SETTINGS, KABAR_LINKS, KABAR_LINK_LABEL, KABAR_AKHIR_TAHUN_2026, KABAR_RUMAH_BESAR, kabarCta, NOTIFY_EVENTS, wibMs, musimOf, musimSpeechKey, tahunBaruLewat, keeperMusim, musimTag, KEEPER_MUSIM, HERO_MUSIM, builtinCatalog, renderPet } = await import('@kb/shared');
 
 let app: any;
 let db: any;
@@ -111,6 +111,30 @@ test('jadwal pengumuman dipasang sekali; yang sudah berakhir dilewati', async ()
   assert.equal(row.url, want[0].url ?? null);
   assert.equal(row.cta, want[0].cta ?? null);
   await db.query(`delete from announcements`);
+});
+
+test('pengumuman rilis: dipasang sekali, hanya setelah semua barangnya ada di katalog', async () => {
+  const count = async () => Number((await db.one(`select count(*)::int n from announcements`)).n);
+  const n0 = await count();
+  const k = { ...KABAR_RUMAH_BESAR, key: 'pack_kabar_uji', needs: ['ruang-tamu', 'belum-ada-barang-ini'] };
+  assert.ok(KABAR_RUMAH_BESAR.title.length <= 80 && KABAR_RUMAH_BESAR.body.length <= 600 && (KABAR_RUMAH_BESAR.cta ?? '').length <= 24);
+  assert.ok(KABAR_LINKS.some((l: [string, string]) => l[0] === KABAR_RUMAH_BESAR.url), 'tujuan tombol ada di daftar');
+  // barangnya belum lengkap: belum dipasang, penanda belum ada (dicoba lagi saat server menyala berikutnya)
+  assert.equal(await seedKabarRilis(db, k), false);
+  assert.equal(await count(), n0);
+  assert.equal(await db.one(`select 1 from settings where key = 'pack_kabar_uji'`), undefined);
+  // lengkap: dipasang sekali, tampil `days` hari
+  const t = Date.parse('2027-01-06T03:00:00Z');
+  const ok = { ...k, needs: ['ruang-tamu', 'dapur'] };
+  assert.equal(await seedKabarRilis(db, ok, t), true);
+  const row = await db.one(`select starts_at, ends_at, url, cta, active from announcements where title = $1`, [k.title]);
+  assert.equal(new Date(row.starts_at).getTime(), t);
+  assert.equal(new Date(row.ends_at).getTime(), t + k.days * 86_400_000);
+  assert.deepEqual([row.url, row.cta, row.active], [k.url, k.cta, true]);
+  assert.equal(await seedKabarRilis(db, ok, t), false, 'tidak dobel');
+  await db.query(`delete from announcements`);
+  assert.equal(await seedKabarRilis(db, ok, t), false, 'yang sudah dihapus admin tidak dipasang lagi');
+  await db.query(`delete from settings where key = 'pack_kabar_uji'`);
 });
 
 /* ---------------- admin & state ---------------- */

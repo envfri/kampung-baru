@@ -25,6 +25,9 @@ export function openLink(url: string) {
     case 'fishing': G.view = 'fishing'; break;
     case 'shop': goTo(G.shopId || 'pasar'); break;
     case 'bangunan': goTo('bangunan'); break;
+    // toko lain yang bisa dituju tombol Kabar kampung
+    case 'mebel': goTo('mebel'); break;
+    case 'butik': goTo('butik'); break;
     case 'alun': goTo('alun'); break;
     // Toko Mutiara (pengumuman promo) & lembar Kado di Bawah Pohon (pengumuman / notifikasi Natal)
     case 'mutiara': goTo(G.catalog?.locations?.find((l: any) => l.kind === 'pearl')?.id ?? 'mutiara'); break;

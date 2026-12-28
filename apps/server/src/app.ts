@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config';
+import { KABAR_RUMAH_BESAR } from '@kb/shared';
 import { openDb, migrate, type Db } from './db/index';
 import { seed, seedPacks, seedPackV3, seedPackV4, seedPackV5, seedPackV6, seedPackV7, seedPackV8, seedPackV9, seedPackV10 } from './db/seed';
 import { seedPackV11 } from './db/seed-ikan';
@@ -24,7 +25,7 @@ import { seedPackV24 } from './db/seed-natal';
 import { seedPackV25, syncKuisBank } from './db/seed-kuis';
 import { backfillUndangan } from './lib/undang';
 import { seedProgramAkhirTahun } from './db/seed-promo';
-import { seedKabarAkhirTahun } from './db/seed-kabar';
+import { seedKabarAkhirTahun, seedKabarRilis } from './db/seed-kabar';
 import { seedPackV26 } from './db/seed-akhirtahun';
 import { seedPackV27 } from './db/seed-musim';
 import { seedPackV28 } from './db/seed-rumah-luar';
@@ -123,6 +124,8 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // kabar kampung akhir tahun: jadwal pengumuman (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb) { const n = await seedKabarAkhirTahun(db); if (n) app.log.info({ n }, 'Kabar kampung akhir tahun: jadwal pengumuman dipasang'); }
+  // pengumuman rilis Paket Rumah Besar (sekali, setelah keenam ruangan barunya terpasang; database uji tidak memasangnya)
+  if (!opts.memoryDb && (await seedKabarRilis(db, KABAR_RUMAH_BESAR))) app.log.info('Kabar kampung: pengumuman Paket Rumah Besar dipasang');
   // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)
   await backfillUndangan(db, app.log).catch((e) => app.log.warn({ err: String(e) }, 'Ajak Teman: susulan gagal'));
   // soal baru di kuis-soal.json (rilis berikutnya) ditambahkan tiap start; soal yang ada / dihapus admin tidak disentuh
