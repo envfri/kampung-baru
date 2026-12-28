@@ -84,8 +84,10 @@ try {
     await shot(A, `02-kedai-kosong-${tag}`);
     /* ---------- 3. Dapur: terbuka / terkunci, bahan kurang ---------- */
     await p.locator('.sheet .seg button', { hasText: 'Dapur' }).click(); await W(400);
-    const open1 = dishes.filter((d) => (d.data.resep.lv ?? 1) <= 1).length;
-    check((await p.locator('.sheet .resep .r:not(.kunci)').count()) === open1 && (await p.locator('.sheet .resep .r.kunci').count()) === dishes.length - open1, `${tag}: ${open1} resep terbuka, ${dishes.length - open1} terkunci`);
+    // resep rahasia (Pesanan Warga) tidak tampil di Dapur sebelum diajarkan pemiliknya; di Buku Resep tersamar "???"
+    const biasa = dishes.filter((d) => !d.data.resep.rahasia), rhs = dishes.length - biasa.length;
+    const open1 = biasa.filter((d) => (d.data.resep.lv ?? 1) <= 1).length;
+    check((await p.locator('.sheet .resep .r:not(.kunci)').count()) === open1 && (await p.locator('.sheet .resep .r.kunci').count()) === biasa.length - open1, `${tag}: ${open1} resep terbuka, ${biasa.length - open1} terkunci (${rhs} resep rahasia tidak tampil)`);
     check((await p.locator('.sheet .resep .r:not(.kunci) .go .btn:disabled').count()) === open1, `${tag}: tanpa bahan semua tombol Masak mati`);
     check(/Pasar Pagi/.test(await p.locator('.sheet .body').innerText()), `${tag}: tawaran beli bahan di Pasar Pagi`);
     // bahan datang (diberi admin) → muat ulang
@@ -141,7 +143,7 @@ try {
     /* ---------- 6. Buku Resep ---------- */
     await p.locator('.sheet .seg button[aria-label="Buku Resep"]').click(); await W(400);
     check(new RegExp(`2/${dishes.length} masakan`).test(await p.locator('.sheet .body').innerText()) && (await p.locator('.sheet .buku .k').count()) === dishes.length, `${tag}: Buku Resep 2/${dishes.length}`);
-    check((await p.locator('.sheet .buku .k.kunci', { hasText: '???' }).count()) === dishes.length - open1, `${tag}: masakan terkunci tampil "???"`);
+    check((await p.locator('.sheet .buku .k.kunci', { hasText: '???' }).count()) === dishes.length - open1, `${tag}: masakan terkunci & resep rahasia tampil "???"`);
     await shot(A, `06-buku-${tag}`);
     check(await noOverflow(p), `${tag}: Buku Resep tanpa gulir mendatar`);
     await closeSheets(p);
