@@ -226,6 +226,18 @@ export const NOTIFY_EVENTS: NotifyEventDef[] = [
     defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Hitung mundur {tahun} sebentar lagi!', body: 'Mulai pukul {jam} WIB di alun-alun. Hadir saat pukul 00.00 untuk lencana Saksi Kembang Api {tahun}!', wa: '*Hitung mundur {tahun} sebentar lagi!* 🎆\nMulai pukul {jam} WIB di alun-alun Kampung Bupi. Hadir saat pukul 00.00 untuk lencana Saksi Kembang Api {tahun}!\n{link}' },
   },
   {
+    key: 'kedai_habis', group: 'Aktivitas', label: 'Kedai-ku kehabisan stok', kind: 'reminders', allowed: ALL, url: '/#kedai',
+    desc: 'Sekali setiap semua masakan di rak kedai habis terjual saat pemain tidak membuka game.',
+    vars: { porsi: 'Porsi terjual yang belum diambil', koin: 'Koin yang menunggu di laci' },
+    defaults: { enabled: true, channels: ch('inbox', 'push'), title: 'Kedai-mu kehabisan stok!', body: '{porsi} porsi terjual, {koin} koin menunggu di laci. Yuk, ambil dan isi rak lagi!', wa: '*Kedai {pet} kehabisan stok!* 🍢\n{porsi} porsi terjual, {koin} koin menunggu di laci. Yuk, ambil dan isi rak lagi!\n{link}' },
+  },
+  {
+    key: 'kedai_jajan', group: 'Teman', label: 'Teman jajan di kedaimu', kind: 'social', allowed: ALL, url: '/#kedai',
+    desc: 'Teman yang berkunjung membeli satu porsi di Kedai-ku.',
+    vars: { teman: 'Nama teman', masakan: 'Nama masakan', koin: 'Koin yang masuk laci (harga + tip)' },
+    defaults: { enabled: true, channels: ch('inbox'), title: '{teman} jajan di kedaimu!', body: '{teman} membeli {masakan}. +{koin} koin masuk laci kedai.', wa: '{teman} jajan {masakan} di kedai {pet}. +{koin} koin masuk laci!\n{link}' },
+  },
+  {
     key: 'push_test', group: 'Akun', label: 'Notifikasi uji (pemain)', kind: 'system', allowed: ['inbox', 'push'], url: '/',
     desc: 'Saat pemain menekan "Kirim notifikasi uji" di Pengaturan.',
     vars: {},
@@ -272,6 +284,7 @@ export const NOTIFY_SAMPLE: Record<string, string> = {
   isi: 'Hadiah koin +20% sampai Minggu.', event: 'Pekan Panen Raya', deskripsi: 'Kumpulkan poin panen dan ambil caping emas edisi terbatas.',
   tanaman: 'Jagung', jumlah: '1', teman: 'Budi', pesan: ': “Selamat ulang tahun!”', kode: '482913', tempat: 'Pasar Pagi', pekerjaan: 'jaga warung',
   buka: '25 Des, 06.00', tahun: '2027', jam: '23.55',
+  porsi: '12', koin: '420', masakan: 'Tumis Kangkung',
 };
 
 export const NOTIFY_EVENT_BY_KEY: Record<string, NotifyEventDef> = Object.fromEntries(NOTIFY_EVENTS.map((e) => [e.key, e]));

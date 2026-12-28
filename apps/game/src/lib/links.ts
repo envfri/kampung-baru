@@ -32,6 +32,8 @@ export function openLink(url: string) {
     // Toko Mutiara (pengumuman promo) & lembar Kado di Bawah Pohon (pengumuman / notifikasi Natal)
     case 'mutiara': goTo(G.catalog?.locations?.find((l: any) => l.kind === 'pearl')?.id ?? 'mutiara'); break;
     case 'kado': G.view = 'home'; G.sheet = 'kado'; break;
+    // Dapur & Kedai-ku (notifikasi stok habis / teman jajan, lencana)
+    case 'kedai': G.view = 'home'; G.sheet = 'kedai'; break;
     // kerja sambilan: pulang bawa amplop → rumah (kartu Terima gaji); sedang kerja → peta; selain itu jalan ke Papan Lowongan
     case 'kerja':
       if (gajiWaiting()) G.view = 'home';

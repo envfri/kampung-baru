@@ -3,7 +3,7 @@ import { forgetMute } from './square';
 import { checkCaturSettings } from '../lib/catur-game';
 import { forgetMediaInfo } from '../lib/site';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { KABAR_LINKS, checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
+import { KABAR_LINKS, resepOf, isGrup, RESEP_BAHAN_MAX, checkKedai, checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
 import { invalidateQuests } from '../lib/quests';
 import type { Db } from '../db/index';
 import { config } from '../config';
@@ -120,7 +120,16 @@ function cleanKindData(kind: string, v: any) {
       const e = obj(d.effects, 'Efek');
       const effects: Record<string, number> = {};
       for (const k of ['kenyang', 'bersih', 'ceria', 'energi']) if (e[k] !== undefined && e[k] !== '' && Number(e[k]) !== 0) effects[k] = num(e[k], `Efek ${k}`, -100, 100)!;
-      return { effects, ...(bool(d.cure) ? { cure: true } : {}) };
+      // masakan Dapur: resep { bahan: [[id | @kelompok, jumlah], ...], harga (jual di kedai), lv (tingkat kedai) }; kosong = bukan masakan
+      let resep: any;
+      if (d.resep !== undefined && d.resep !== null && d.resep !== '') {
+        const r = obj(d.resep, 'Resep');
+        if (Array.isArray(r.bahan) && r.bahan.length) {
+          resep = { bahan: r.bahan.map((b: any) => [String(Array.isArray(b) ? b[0] : '').trim(), Math.round(Number(Array.isArray(b) ? b[1] : NaN))]), harga: num(r.harga, 'Harga di kedai', 1, 100_000)!, lv: num(r.lv, 'Tingkat kedai', 1, 10, 1)! };
+          if (!resepOf({ data: { resep } })) throw bad('invalid_resep', `Resep tidak sah: paling banyak ${RESEP_BAHAN_MAX} bahan berbeda, tiap baris "id-barang jumlah" dengan jumlah 1–99.`);
+        }
+      }
+      return { effects, ...(bool(d.cure) ? { cure: true } : {}), ...(resep ? { resep } : {}) };
     }
     case 'furniture':
       return { w: num(d.w, 'Lebar', 1, 4, 1), d: num(d.d, 'Panjang', 1, 4, 1), ...(bool(d.flat) ? { flat: true } : {}), ...(bool(d.noRotate) ? { noRotate: true } : {}), ...(bool(d.noBack) ? { noBack: true } : {}) };
@@ -363,6 +372,13 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
     if (eventId && !(await db.one('select 1 from events where id = $1', [eventId]))) throw bad('invalid_event', 'Event tidak ditemukan.');
     const data = cleanItemData(kind, b.data);
     if (kind === 'seed' && !(await db.one('select 1 from items where id = $1', [data.yieldItem]))) throw bad('invalid_yield', 'Item hasil panen tidak ditemukan.');
+    if (kind === 'food' && data.resep) {
+      for (const [bid] of data.resep.bahan as [string, number][]) {
+        if (isGrup(bid)) continue;
+        if (bid === id) throw bad('invalid_resep', 'Masakan tidak bisa menjadi bahan untuk dirinya sendiri.');
+        if (!(await db.one(`select 1 from items where id = $1 and kind in ('food', 'fish', 'material')`, [bid]))) throw bad('invalid_resep', `Bahan "${bid}" tidak ditemukan (harus item Makanan, Ikan, atau Lainnya; atau @ikan-biasa / @ikan-jarang / @ikan-langka).`);
+      }
+    }
     if (kind === 'room') {
       if (data.wall && !(await db.one(`select 1 from items where id = $1 and kind = 'wallpaper'`, [data.wall]))) throw bad('invalid_wall', 'Dinding awal harus item jenis Dinding.');
       if (data.floor && !(await db.one(`select 1 from items where id = $1 and kind = 'floor'`, [data.floor]))) throw bad('invalid_floor', 'Lantai awal harus item jenis Lantai.');
@@ -594,6 +610,7 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
     value.kalender.start = String(value.kalender.start).trim();
     value.hitungMundur.at = String(value.hitungMundur.at).trim();
     checkAkhirTahun(value, (msg) => { throw bad('invalid_settings', msg); }, (id) => !!catK.byId.get(id));
+    checkKedai((value as any).kedai, (msg) => { throw bad('invalid_settings', msg); });
     const fac = value.visit.facility;
     if (!(Number.isInteger(fac.hostCoins) && fac.hostCoins >= 0 && fac.hostCoins <= 100)) throw bad('invalid_settings', 'Kunjungan bareng › facility: tip koin tuan rumah harus bilangan bulat 0–100.');
     if (!(Number.isInteger(fac.hostMaxPerDay) && fac.hostMaxPerDay >= 0 && fac.hostMaxPerDay <= 1000)) throw bad('invalid_settings', 'Kunjungan bareng › facility: batas tip per hari harus bilangan bulat 0–1000.');

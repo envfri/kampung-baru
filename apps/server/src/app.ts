@@ -32,6 +32,7 @@ import { seedPackV28 } from './db/seed-rumah-luar';
 import { seedPackV29 } from './db/seed-rumah-dalam';
 import { seedPackV30 } from './db/seed-rumah-hobi';
 import { seedPackV31 } from './db/seed-busana';
+import { seedPackV32 } from './db/seed-dapur';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -63,6 +64,7 @@ import kerjaRoutes from './routes/kerja';
 import sahabatRoutes from './routes/sahabat';
 import kuisRoutes from './routes/kuis';
 import akhirTahunRoutes from './routes/akhirtahun';
+import kedaiRoutes from './routes/kedai';
 import { BUILD, recordDeploy } from './lib/version';
 import { migrateNotifySettings } from './lib/notify-config';
 import { eventPoints } from './lib/events';
@@ -120,6 +122,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV29(db)) app.log.info('Paket konten 29 (Ruang Makan & Ruang Belajar) ditambahkan');
   if (await seedPackV30(db)) app.log.info('Paket konten 30 (Ruang Olahraga & Garasi Bengkel) ditambahkan');
   if (await seedPackV31(db)) app.log.info('Paket konten 31 (pakaian koin baru di Butik Benang) ditambahkan');
+  if (await seedPackV32(db)) app.log.info('Paket konten 32 (Dapur & Kedai-ku: 6 bahan dasar di Pasar Pagi, 22 masakan beresep, 6 lencana) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // kabar kampung akhir tahun: jadwal pengumuman (sekali; database uji di memori tidak memakainya)
@@ -232,6 +235,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   await app.register(sahabatRoutes, { db });
   await app.register(kuisRoutes, { db });
   await app.register(akhirTahunRoutes, { db });
+  await app.register(kedaiRoutes, { db });
   await app.register(serverMonitorRoutes, { db });
 
   // gambar upload dari admin

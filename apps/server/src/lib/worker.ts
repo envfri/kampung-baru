@@ -14,6 +14,7 @@ import { settlePet, isAsleep, type PetRow } from './state';
 import { jobInfo } from './kerja';
 import { settleUndangan } from './undang';
 import { akhirReminders } from './akhirtahun';
+import { kedaiReminders } from './kedai';
 
 const LOCK = 7_420_011;
 
@@ -160,6 +161,8 @@ export async function runJobs(db: Db, log?: any) {
 
   // event akhir tahun: pengingat kado bisa dibuka & hitung mundur tahun baru (masing-masing sekali)
   try { await akhirReminders(db, await getSettings(db), log); } catch (e) { log?.warn?.({ err: String(e) }, 'pengingat akhir tahun gagal'); }
+  // Kedai-ku: stok habis terjual saat pemilik tidak membuka game → notifikasi sekali
+  try { await kedaiReminders(db, await getSettings(db), await getCatalog(db), (uid, vars) => notifyEvent(db, uid, 'kedai_habis', vars, { log }), log); } catch (e) { log?.warn?.({ err: String(e) }, 'pengingat kedai gagal'); }
 
   // antrean email & WhatsApp (broadcast, event, jam tenang, percobaan ulang)
   if (mailEnabled() || waEnabled()) {

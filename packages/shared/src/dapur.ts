@@ -147,7 +147,9 @@ export function kedaiSettle(st: KedaiState, now: number, o: KedaiSimOpt): { stat
   const s: KedaiState = { ...st, stock: st.stock.map((x) => (x && x.qty > 0 ? { ...x } : null)) };
   const sales: KedaiSale[] = [];
   const step = Math.max(60_000, o.intervalMs);
-  if (!kedaiStokTotal(s)) { s.nextSaleAt = null; return { state: s, sales }; }
+  // hari kedai sudah berganti: hitungan pembeli hari ini mulai dari nol (juga bila rak kosong semalaman)
+  const hariBaru = () => { if (kedaiDay(now) !== s.soldDay && (s.nextSaleAt === null || kedaiDay(s.nextSaleAt) !== s.soldDay)) { s.soldDay = kedaiDay(now); s.soldToday = 0; } };
+  if (!kedaiStokTotal(s)) { s.nextSaleAt = null; hariBaru(); return { state: s, sales }; }
   if (s.nextSaleAt === null) s.nextSaleAt = now + step;
   for (let guard = 0; guard < 2000 && s.nextSaleAt !== null && s.nextSaleAt <= now; guard++) {
     const t: number = s.nextSaleAt;
@@ -165,8 +167,7 @@ export function kedaiSettle(st: KedaiState, now: number, o: KedaiSimOpt): { stat
     sales.push({ dish: slot.dish, at: t, coin });
     s.nextSaleAt = kedaiStokTotal(s) ? t + step : null;
   }
-  // hari sudah berganti tanpa pembeli (mis. stok kosong semalaman): hitungan pembeli hari ini mulai dari nol
-  if (kedaiDay(now) !== s.soldDay && (s.nextSaleAt === null || kedaiDay(s.nextSaleAt) !== s.soldDay)) { s.soldDay = kedaiDay(now); s.soldToday = 0; }
+  hariBaru();
   return { state: s, sales };
 }
 /** perkiraan kapan stok habis terjual (ms), dengan batas pembeli per hari; null bila tidak ada stok */

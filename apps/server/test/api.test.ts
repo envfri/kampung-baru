@@ -437,7 +437,8 @@ test('mini-game Panen Buah: skor dihitung server, terlalu cepat ditolak', async 
   const fin = await c.post('/api/games/panen/finish', { runId: s2.body.runId, caught: good });
   assert.equal(fin.status, 200, JSON.stringify(fin.body));
   assert.equal(fin.body.score, sched.filter((d: any) => d.value > 0).reduce((a: number, d: any) => a + d.value, 0));
-  assert.ok(fin.body.reward > 0);
+  // (jadwal 3 detik yang acak kadang tidak berisi buah bernilai: hadiah ada tepat bila skornya ada)
+  assert.equal(fin.body.reward > 0, fin.body.score > 0);
   const dup = await c.post('/api/games/panen/start');
   await new Promise((r) => setTimeout(r, 3000));
   assert.equal((await c.post('/api/games/panen/finish', { runId: dup.body.runId, caught: [0, 0] })).body.error.code, 'invalid_run');
