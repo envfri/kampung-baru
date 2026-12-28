@@ -79,7 +79,7 @@ export function kedaiView(st: KedaiState, level: number, k: KedaiCfg, cat: Catal
 }
 
 /** ringkasan untuk state pemain (tombol Kedai & gerobak di pekarangan); tidak menulis ke database */
-export async function kedaiSummary(db: Db, uid: string, s: any, cat: Catalog, petLevel: number) {
+export async function kedaiSummary(db: Db, uid: string, s: any, cat: Catalog, petLevel: number, pesanan?: (db: Db, uid: string, s: any) => Promise<number>) {
   const k = kedaiCfg(s);
   if (!k.on) return { on: false };
   if (petLevel < k.minLevel) return { on: true, open: false, minLevel: k.minLevel };
@@ -90,6 +90,8 @@ export async function kedaiSummary(db: Db, uid: string, s: any, cat: Catalog, pe
   return {
     on: true, open: true, level, tahap: kedaiTahap(level), till: state.till, pending: state.pending, stok: kedaiStokTotal(state),
     penuh: today >= kedaiCaps(level, k).pembeli, baru: !row,
+    /** pesanan warga hari ini yang belum diantar */
+    pesanan: pesanan ? await pesanan(db, uid, s) : 0,
   };
 }
 

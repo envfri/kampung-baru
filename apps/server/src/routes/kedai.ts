@@ -4,7 +4,7 @@
 //  - ambil: koin laci masuk dompet (sekali), naik tingkat dirayakan di sini;
 //  - jajan: teman membeli 1 porsi per kedai per hari kedai; pemilik mendapat harga + tip, pembeli mendapat masakannya.
 import type { FastifyInstance } from 'fastify';
-import { MASAK_MAX, bahanPakai, kedaiCaps, kedaiDay, kedaiLevel, kedaiStokTotal, kedaiTahap, resepOf } from '@kb/shared';
+import { AKRAB_RESEP, MASAK_MAX, WARGA_BY_ID, akrabTier, bahanPakai, kedaiCaps, kedaiDay, kedaiLevel, kedaiStokTotal, kedaiTahap, resepOf } from '@kb/shared';
 import type { Db } from '../db/index';
 import { addItem, bad, counter, bumpCounter, credit, forbidden, getCatalog, getSettings, track } from '../lib/core';
 import { requireUser } from '../lib/auth';
@@ -12,6 +12,7 @@ import { lockPet, savePet } from '../lib/state';
 import { int, reqId } from '../lib/validate';
 import { dishOf, hargaOf, kedaiCfg, kedaiClock, kedaiView, lockKedai, rowState, saveKedai, settleKedai } from '../lib/kedai';
 import { notifyEvent } from '../lib/notify';
+import { akrabOf, ensurePesanan, pesananCfg, pesananView, rahasiaTerbuka } from '../lib/pesanan';
 import { grantXp, once, patch } from './game';
 
 export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db }) {
@@ -37,7 +38,7 @@ export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db
       const { k } = await gate(t, uid, s);
       const { row, state } = await settleKedai(t, uid, s, cat);
       await saveKedai(t, uid, state, { k, cat, levelNow: row.level });
-      return { kedai: kedaiView(state, row.level, k, cat, await jajanCount(t, uid)), resep: await resepLog(t, uid), serverNow: kedaiClock() };
+      return { kedai: kedaiView(state, row.level, k, cat, await jajanCount(t, uid)), resep: await resepLog(t, uid), rahasia: await rahasiaTerbuka(t, uid), serverNow: kedaiClock() };
     });
   });
 
@@ -54,6 +55,10 @@ export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db
       const { k, pet } = await gate(t, uid, s);
       const row = await lockKedai(t, uid);
       if (d.resep.lv > row.level) throw bad('resep_locked', `Resep ${d.item.name} terbuka di kedai tingkat ${d.resep.lv}.`);
+      // resep rahasia seorang warga: terbuka setelah akrab dengannya (Pesanan Warga)
+      if (d.resep.rahasia && !(await rahasiaTerbuka(t, uid)).includes(d.resep.rahasia)) {
+        throw bad('resep_rahasia', `${d.item.name} adalah resep rahasia ${WARGA_BY_ID[d.resep.rahasia]?.name ?? 'warga'}. Antar pesanannya sampai kalian akrab, nanti resepnya diajarkan.`);
+      }
       const inv = Object.fromEntries((await t.query<{ item_id: string; qty: number }>(`select item_id, qty from inventory where user_id = $1 and qty > 0 for update`, [uid])).map((r) => [r.item_id, r.qty]));
       const use = bahanPakai(d.resep, qty, inv, cat.items);
       if (!use) throw bad('bahan_kurang', `Bahan untuk ${qty} porsi ${d.item.name} belum cukup.`);
@@ -152,6 +157,69 @@ export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db
         ok: true, coin, porsi,
         levelUp: levelUp ? { level, tahap: kedaiTahap(level), tahapBaru: kedaiTahap(level) > kedaiTahap(row.level), caps: kedaiCaps(level, k), resep: cat.items.filter((i) => { const r = resepOf(i); return i.active && i.kind === 'food' && !!r && r.lv > row.level && r.lv <= level; }).map((i) => i.id) } : null,
         kedai: kedaiView(state, level, k, cat, await jajanCount(t, uid)), ...(await patch(t, uid, ['wallet'])),
+      };
+    });
+  });
+
+  /* ---------------- Pesanan Warga ---------------- */
+
+  app.get('/api/pesanan', auth, async (req: any) => {
+    const uid = req.user!.id;
+    const [s, cat] = await Promise.all([getSettings(db), getCatalog(db)]);
+    const cfg = pesananCfg(s);
+    return db.tx(async (t) => {
+      await gate(t, uid, s);
+      if (!cfg.on) return { on: false, pesanan: [], akrab: await akrabOf(t, uid, cfg), serverNow: kedaiClock() };
+      return { on: true, pesanan: pesananView(await ensurePesanan(t, uid, s, cat)), akrab: await akrabOf(t, uid, cfg), akrabAt: cfg.akrabAt, serverNow: kedaiClock() };
+    });
+  });
+
+  app.post('/api/pesanan/antar', auth, async (req: any) => {
+    const uid = req.user!.id;
+    const b = req.body ?? {};
+    const [s, cat] = await Promise.all([getSettings(db), getCatalog(db)]);
+    const cfg = pesananCfg(s);
+    if (!cfg.on) throw bad('pesanan_off', 'Pesanan warga sedang libur. Coba lagi nanti, ya.');
+    const slot = int(Number(b.slot), 'Pesanan', { min: 0, max: 20 });
+    return once(db, uid, reqId(b.requestId), async (t) => {
+      const { pet } = await gate(t, uid, s);
+      await ensurePesanan(t, uid, s, cat);
+      const day = kedaiDay(kedaiClock());
+      const o = await t.one<{ npc: string; dish: string; qty: number; coin: number; done_at: Date | null }>(
+        `select npc, dish, qty, coin, done_at from pesanan where user_id = $1 and day = $2 and slot = $3 for update`, [uid, day, slot]);
+      const w = o ? WARGA_BY_ID[o.npc] : undefined;
+      if (!o || !w) throw bad('invalid', 'Pesanan itu sudah tidak ada. Pesanan berganti tiap pukul 06.00.');
+      if (o.done_at) throw bad('sudah_diantar', `Pesanan ${w.name} sudah kamu antar.`);
+      const dish = cat.byId.get(o.dish);
+      const punya = (await t.one<{ qty: number }>(`select qty from inventory where user_id = $1 and item_id = $2 for update`, [uid, o.dish]))?.qty ?? 0;
+      if (punya < o.qty) throw bad('belum_cukup', `${w.name} memesan ${o.qty} ${dish?.name ?? 'masakan'}; di Tas baru ada ${punya}. Masak dulu di Dapur, ya.`);
+      await addItem(t, uid, o.dish, -o.qty);
+      await t.query(`update pesanan set done_at = now() where user_id = $1 and day = $2 and slot = $3`, [uid, day, slot]);
+      await credit(t, uid, 'coin', o.coin, 'pesanan', `${day}:${o.npc}`);
+      let levelUp: number | null = null;
+      if (cfg.xp > 0) { const lv = await grantXp(t, uid, pet, cfg.xp); await savePet(t, uid, { level: lv.level, xp: lv.xp }); if (lv.levelsGained) levelUp = lv.level; }
+      // keakraban +1; naik tahap: cerita terbuka + hadiah (koin / resep rahasia / Mutiara)
+      const ak = (await t.one<{ orders: number; tier: number }>(
+        `insert into warga_akrab (user_id, npc, orders) values ($1,$2,1)
+         on conflict (user_id, npc) do update set orders = warga_akrab.orders + 1, updated_at = now() returning orders, tier`, [uid, o.npc]))!;
+      const tier = akrabTier(ak.orders, cfg).tier;
+      let naik: null | { npc: string; tier: number; cerita: string[]; coin: number; pearl: number; resep: string[] } = null;
+      if (tier > ak.tier) {
+        await t.query(`update warga_akrab set tier = $3 where user_id = $1 and npc = $2`, [uid, o.npc, tier]);
+        naik = { npc: o.npc, tier, cerita: [], coin: 0, pearl: 0, resep: [] };
+        for (let k = ak.tier + 1; k <= tier; k++) {
+          naik.cerita.push(w.cerita[k - 1] ?? '');
+          if (k === 1 && cfg.akrabCoin > 0) { await credit(t, uid, 'coin', cfg.akrabCoin, 'akrab', o.npc); naik.coin += cfg.akrabCoin; }
+          if (k === AKRAB_RESEP) naik.resep.push(...cat.items.filter((i) => i.active && i.kind === 'food' && resepOf(i)?.rahasia === o.npc).map((i) => i.id));
+          if (k === 3 && cfg.akrabPearl > 0) { await credit(t, uid, 'pearl', cfg.akrabPearl, 'akrab', o.npc); naik.pearl += cfg.akrabPearl; }
+          await track(t, uid, 'warga_akrab', { npc: o.npc, tier: k });
+        }
+      }
+      await track(t, uid, 'pesanan', { npc: o.npc, dish: o.dish });
+      return {
+        ok: true, npc: o.npc, coin: o.coin, xp: cfg.xp, levelUp, naik,
+        pesanan: pesananView(await ensurePesanan(t, uid, s, cat)), akrab: await akrabOf(t, uid, cfg), rahasia: await rahasiaTerbuka(t, uid),
+        ...(await patch(t, uid, ['pet', 'wallet', 'inventory'])),
       };
     });
   });

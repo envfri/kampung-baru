@@ -5,7 +5,7 @@ import fastifyStatic from '@fastify/static';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config';
-import { KABAR_RUMAH_BESAR, KABAR_KEDAI } from '@kb/shared';
+import { KABAR_RUMAH_BESAR, KABAR_KEDAI, KABAR_PESANAN } from '@kb/shared';
 import { openDb, migrate, type Db } from './db/index';
 import { seed, seedPacks, seedPackV3, seedPackV4, seedPackV5, seedPackV6, seedPackV7, seedPackV8, seedPackV9, seedPackV10 } from './db/seed';
 import { seedPackV11 } from './db/seed-ikan';
@@ -33,6 +33,7 @@ import { seedPackV29 } from './db/seed-rumah-dalam';
 import { seedPackV30 } from './db/seed-rumah-hobi';
 import { seedPackV31 } from './db/seed-busana';
 import { seedPackV32 } from './db/seed-dapur';
+import { seedPackV33 } from './db/seed-warga';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -123,6 +124,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV30(db)) app.log.info('Paket konten 30 (Ruang Olahraga & Garasi Bengkel) ditambahkan');
   if (await seedPackV31(db)) app.log.info('Paket konten 31 (pakaian koin baru di Butik Benang) ditambahkan');
   if (await seedPackV32(db)) app.log.info('Paket konten 32 (Dapur & Kedai-ku: 6 bahan dasar di Pasar Pagi, 22 masakan beresep, 6 lencana) ditambahkan');
+  if (await seedPackV33(db)) app.log.info('Paket konten 33 (Pesanan Warga: 6 resep rahasia penjaga toko, 4 lencana) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // kabar kampung akhir tahun: jadwal pengumuman (sekali; database uji di memori tidak memakainya)
@@ -130,6 +132,7 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   // pengumuman rilis Paket Rumah Besar (sekali, setelah keenam ruangan barunya terpasang; database uji tidak memasangnya)
   if (!opts.memoryDb && (await seedKabarRilis(db, KABAR_RUMAH_BESAR))) app.log.info('Kabar kampung: pengumuman Paket Rumah Besar dipasang');
   if (!opts.memoryDb && (await seedKabarRilis(db, KABAR_KEDAI))) app.log.info('Kabar kampung: pengumuman Dapur & Kedai-ku dipasang');
+  if (!opts.memoryDb && (await seedKabarRilis(db, KABAR_PESANAN))) app.log.info('Kabar kampung: pengumuman Pesanan Warga dipasang');
   // Ajak Teman Baru: undangan sejak program mulai yang terjadi sebelum fitur ini terpasang (sekali saja)
   await backfillUndangan(db, app.log).catch((e) => app.log.warn({ err: String(e) }, 'Ajak Teman: susulan gagal'));
   // soal baru di kuis-soal.json (rilis berikutnya) ditambahkan tiap start; soal yang ada / dihapus admin tidak disentuh

@@ -5,6 +5,7 @@ import { bad, getCatalog, getSettings, activeEvents, today, counter, track, week
 import { questSummary } from './quests';
 import { kerjaState } from './kerja';
 import { kedaiSummary } from './kedai';
+import { pesananOpen } from './pesanan';
 import { sahabatState } from './sahabat';
 import { akhirState } from './akhirtahun';
 
@@ -262,7 +263,7 @@ export async function playerState(db: Db, userId: string) {
     /** kerja sambilan: shift yang sedang berjalan / menunggu gaji diterima, jam kerja hari ini */
     kerja: await kerjaState(db, userId, s),
     /** Dapur & Kedai-ku: ringkasan untuk tombol Kedai & gerobak di pekarangan (laci, stok, tingkat) */
-    kedai: await kedaiSummary(db, userId, s, cat, pet?.level ?? 1),
+    kedai: await kedaiSummary(db, userId, s, cat, pet?.level ?? 1, pesananOpen),
     /** Sahabat Mungil: sahabat milik pemain, anak ayam di pintu, pipit di Halaman, oleh-oleh hari ini */
     sahabat: await sahabatState(db, userId, s, cat),
     /** event akhir tahun: kado di bawah pohonku & kotak Kalender Kado hari ini */

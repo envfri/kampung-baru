@@ -8,6 +8,7 @@ export const KABAR_LINKS: [string, string][] = [
   ['/#event', 'Lihat event'],
   ['/#kado', 'Lihat kado'],
   ['/#kedai', 'Buka Kedai-ku'],
+  ['/#pesanan', 'Lihat pesanan warga'],
   ['/#mutiara', 'Ke Toko Mutiara'],
   ['/#shop', 'Ke toko'],
   ['/#bangunan', 'Ke Toko Bangunan'],
@@ -84,4 +85,15 @@ export const KABAR_KEDAI: KabarRilis = {
   url: '/#kedai',
   cta: 'Buka Kedai-ku',
   needs: ['tumis-kangkung', 'jagung-rebus', 'bahan-bumbu'],
+};
+
+/** v0.55.0 Pesanan Warga: dipasang sekali, setelah resep rahasianya (paket 33) terpasang */
+export const KABAR_PESANAN: KabarRilis = {
+  key: 'pack_kabar_pesanan',
+  title: 'Baru: Pesanan Warga & resep rahasia',
+  body: 'Bu Serabi, Pak Jati, dan penjaga toko lain kini menitip pesanan masakan tiap hari. Antar pesanannya untuk koin lebih banyak dari harga kedai. Makin sering kamu mengantar, makin akrab: mereka bercerita tentang kampung dan mengajarimu resep rahasianya. Pesanan baru datang tiap pukul 06.00 WIB di Kedai-ku.',
+  days: 10,
+  url: '/#pesanan',
+  cta: 'Lihat pesanan warga',
+  needs: ['serabi-kinca', 'nasi-liwet', 'tumis-kangkung'],
 };

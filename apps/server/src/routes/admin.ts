@@ -3,7 +3,7 @@ import { forgetMute } from './square';
 import { checkCaturSettings } from '../lib/catur-game';
 import { forgetMediaInfo } from '../lib/site';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { KABAR_LINKS, resepOf, isGrup, RESEP_BAHAN_MAX, checkKedai, checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
+import { KABAR_LINKS, resepOf, isGrup, RESEP_BAHAN_MAX, checkKedai, checkPesanan, isWarga, checkUndang, cleanPromos, UNDANG_STATUS, WEAR_SLOTS, ACTIVITY_ANIMS, ACTIVITY_EFFECTS, ACTIVITY_SPOTS, builtinCatalog, DEFAULT_SETTINGS, diffPaths, PREMIUM_SET_BY_KEY, mergeSettings, SETTINGS_HELP, QUEST_EVENTS, QUEST_LINKS, EVENT_DECOR, EVENT_POINT_SOURCES, EVENT_TEMPLATES, FISH_TIER_KEYS, POND_FINDS, KEBUN_CROPS, checkAjakAlun, checkKerja, checkSahabat, checkKuis, isSahabatSp, checkAkhirTahun } from '@kb/shared';
 import { invalidateQuests } from '../lib/quests';
 import type { Db } from '../db/index';
 import { config } from '../config';
@@ -126,6 +126,9 @@ function cleanKindData(kind: string, v: any) {
         const r = obj(d.resep, 'Resep');
         if (Array.isArray(r.bahan) && r.bahan.length) {
           resep = { bahan: r.bahan.map((b: any) => [String(Array.isArray(b) ? b[0] : '').trim(), Math.round(Number(Array.isArray(b) ? b[1] : NaN))]), harga: num(r.harga, 'Harga di kedai', 1, 100_000)!, lv: num(r.lv, 'Tingkat kedai', 1, 10, 1)! };
+          // resep rahasia: milik seorang warga (id toko), terbuka lewat keakraban di Pesanan Warga
+          const rahasia = String(r.rahasia ?? '').trim();
+          if (rahasia) { if (!isWarga(rahasia)) throw bad('invalid_resep', 'Resep rahasia: pemiliknya harus salah satu penjaga toko (pasar, mebel, butik, mutiara, jamu, bangunan).'); resep.rahasia = rahasia; }
           if (!resepOf({ data: { resep } })) throw bad('invalid_resep', `Resep tidak sah: paling banyak ${RESEP_BAHAN_MAX} bahan berbeda, tiap baris "id-barang jumlah" dengan jumlah 1–99.`);
         }
       }
@@ -611,6 +614,7 @@ export default async function adminRoutes(app: FastifyInstance, { db }: { db: Db
     value.hitungMundur.at = String(value.hitungMundur.at).trim();
     checkAkhirTahun(value, (msg) => { throw bad('invalid_settings', msg); }, (id) => !!catK.byId.get(id));
     checkKedai((value as any).kedai, (msg) => { throw bad('invalid_settings', msg); });
+    checkPesanan((value as any).pesanan, (msg) => { throw bad('invalid_settings', msg); });
     const fac = value.visit.facility;
     if (!(Number.isInteger(fac.hostCoins) && fac.hostCoins >= 0 && fac.hostCoins <= 100)) throw bad('invalid_settings', 'Kunjungan bareng › facility: tip koin tuan rumah harus bilangan bulat 0–100.');
     if (!(Number.isInteger(fac.hostMaxPerDay) && fac.hostMaxPerDay >= 0 && fac.hostMaxPerDay <= 1000)) throw bad('invalid_settings', 'Kunjungan bareng › facility: batas tip per hari harus bilangan bulat 0–1000.');

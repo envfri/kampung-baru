@@ -39,6 +39,8 @@ export const QUEST_EVENTS: Record<string, { label: string; filters: string }> = 
   kedai_jual: { label: 'Satu porsi terjual di Kedai-ku (dihitung saat laci diambil)', filters: '' },
   kedai_naik: { label: 'Kedai-ku naik tingkat', filters: 'level: angka' },
   jajan: { label: 'Jajan di kedai teman', filters: 'dish: id masakan' },
+  pesanan: { label: 'Antar satu pesanan warga', filters: 'npc: pasar | mebel | butik | mutiara | jamu | bangunan · dish: id masakan' },
+  warga_akrab: { label: 'Naik tahap keakraban dengan seorang warga', filters: 'tier: 1 (Kenal) | 2 (Akrab, resep rahasia) | 3 (Sahabat) · npc: id toko' },
   kerja: { label: 'Selesai kerja sambilan (sampai waktunya habis, gaji diterima)', filters: 'job: warung | kebun | kolam | mebel | butik | ronda · minutes: angka' },
   kerja_rank: { label: 'Naik pangkat kerja sambilan', filters: 'rank: karyawan | senior | kepala · job: warung | kebun | kolam | mebel | butik | ronda' },
   sahabat_baru: { label: 'Dapat sahabat baru (Sahabat Mungil)', filters: 'sp: ayam | umang | bebek | kura | pipit | kunang | kelinci | hamster | landak' },
