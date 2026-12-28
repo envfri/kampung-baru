@@ -137,6 +137,9 @@
     f.available_from = toLocal(f.available_from); f.available_to = toLocal(f.available_to);
     f.event_id ??= ''; f.shop ??= '';
     f.data ??= {}; if (f.kind === 'food') f.data.effects ??= {};
+    // masakan Dapur: resep diedit sebagai teks "id-barang jumlah" per baris (lihat save)
+    // (disimpan di form supaya ikut terdeteksi sebagai perubahan yang belum disimpan)
+    f.resepTeks = (f.data.resep?.bahan ?? []).map((b: [string, number]) => `${b[0]} ${b[1]}`).join('\n'); f.resepHarga = f.data.resep?.harga ?? ''; f.resepLv = f.data.resep?.lv ?? 1;
     if (f.kind === 'fish') { f.data.time ??= {}; f.data.tier ??= 'biasa'; }
     if (f.kind === 'material' && Number(f.data.fishWeight) > 0) f.data.find ??= 'junk';
     f.data.set ??= '';
@@ -163,9 +166,15 @@
     if (busy) return;
     busy = true;
     try {
-      const { set, edisi, ...rest } = form.data ?? {};
-      const data = { ...rest, ...(set ? { set } : {}), ...(edisi ? { edisi: typeof edisi === 'number' ? edisi : 1 } : {}) };
-      const body = { ...form, data, available_from: fromLocal(form.available_from), available_to: fromLocal(form.available_to), shop: form.shop || null, event_id: form.event_id || null };
+      const { set, edisi, resep: _lama, ...rest } = form.data ?? {};
+      void _lama;
+      const data: any = { ...rest, ...(set ? { set } : {}), ...(edisi ? { edisi: typeof edisi === 'number' ? edisi : 1 } : {}) };
+      // resep masakan (hanya Makanan): baris kosong = bukan masakan
+      const baris = form.kind === 'food' ? String(form.resepTeks ?? '').split('\n').map((l) => l.trim()).filter(Boolean) : [];
+      if (baris.length) data.resep = { bahan: baris.map((l) => { const m = /^(\S+)\s+(\d+)$/.exec(l); return m ? [m[1], Number(m[2])] : [l, NaN]; }), harga: Number(form.resepHarga), lv: Number(form.resepLv) || 1 };
+      const { resepTeks: _t, resepHarga: _h, resepLv: _l, ...polos } = form;
+      void _t; void _h; void _l;
+      const body = { ...polos, data, available_from: fromLocal(form.available_from), available_to: fromLocal(form.available_to), shop: form.shop || null, event_id: form.event_id || null };
       if (creating) await api.post('/api/admin/items', body); else await api.put(`/api/admin/items/${form.id}`, body);
       toast(creating ? `${form.name} ditambahkan. Pemain melihatnya dalam ±15 detik.` : 'Item tersimpan. Pemain melihat perubahan dalam ±15 detik.');
       close(); load();
@@ -297,6 +306,16 @@
               {#each ['kenyang', 'bersih', 'ceria', 'energi'] as k}<label>Efek {k}<input type="number" min="-100" max="100" bind:value={form.data.effects[k]} /></label>{/each}
             </div>
             <label class="inline"><input type="checkbox" bind:checked={form.data.cure} />Menyembuhkan pet yang sakit (jamu/obat)</label>
+            <label>Resep Dapur (kosongkan bila bukan masakan)
+              <textarea rows="4" bind:value={form.resepTeks} placeholder={'tomat 2\nbahan-telur 2\n@ikan-biasa 1'}></textarea>
+              <span class="help">Satu bahan per baris: id-barang lalu jumlah. Kelompok ikan: @ikan-biasa, @ikan-jarang, @ikan-langka (ikan apa saja dari tingkat itu). Masakan beresep muncul di Dapur pemain dan bisa dijual di Kedai-ku; biasanya tidak dijual di toko (Toko dikosongkan, harga 0).</span>
+            </label>
+            {#if String(form.resepTeks ?? '').trim()}
+              <div class="grid2">
+                <label>Harga jual di kedai (koin)<input type="number" min="1" max="100000" bind:value={form.resepHarga} /></label>
+                <label>Terbuka di kedai tingkat<input type="number" min="1" max="10" bind:value={form.resepLv} /></label>
+              </div>
+            {/if}
           {:else if form.kind === 'furniture'}
             <div class="grid2">
               <label>Lebar (petak)<input type="number" min="1" max="4" bind:value={form.data.w} /></label>

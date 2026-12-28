@@ -3,6 +3,9 @@
   import { G, run, post, fx, toast, item, refreshMe, startEdit, settings, serverNow, track, decorEvent, activeDecors, curRoom, isSleeping, setSleep, needsNow, movePlanRoom, autoPlan, savePlan, cancelPlan, planIssue, cutOffRooms } from '../lib/game.svelte';
   import { canRotate } from '@kb/shared';
   import KadoPanel from '../panels/Kado.svelte';
+  import KedaiPanel from '../panels/Kedai.svelte';
+  import JajanPanel from '../panels/Jajan.svelte';
+  import { kedaiOn, loadKedaiTeman } from '../lib/kedai.svelte';
   import { rotateSel, newsUnseen } from '../lib/game.svelte';
   import { kadoPlaceNow, taruhKado } from '../lib/kado';
   import FoodTray from '../components/FoodTray.svelte';
@@ -168,6 +171,20 @@
   /** Kado di Bawah Pohon: pil di rumah selama event Natal atau selama masih ada kado yang belum dibuka */
   const kadoN = $derived(G.me.akhir?.kado?.unopened ?? 0);
   const kadoPill = $derived(kadoN > 0 || (activeDecors().has('natal') && settings().kado?.on !== false));
+  /** Kedai-ku: pil di rumah (koin di laci tampil sebagai angka); saat berkunjung, data kedai teman untuk gerobak & tombol Jajan */
+  const fmtK = (n: number) => (n >= 10_000 ? `${Math.floor(n / 1000)}rb` : n.toLocaleString('id-ID'));
+  const kedaiPill = $derived(kedaiOn());
+  const kedaiTill = $derived(G.me.kedai?.till ?? 0);
+  const KEDAI_SEEN = 'kb-kedai-seen';
+  let kedaiSeen = $state((() => { try { return localStorage.getItem(KEDAI_SEEN) === '1'; } catch { return true; } })());
+  function openKedai() { sfx.tap(); G.sheet = 'kedai'; if (!kedaiSeen) { kedaiSeen = true; try { localStorage.setItem(KEDAI_SEEN, '1'); } catch { /* tidak apa */ } } }
+  $effect(() => {
+    const id = G.view === 'visit' ? G.visit?.owner?.id : null;
+    if (!id || !G.me.kedai?.on) return;
+    loadKedaiTeman(id).then((r: any) => { if (r && G.visit?.owner?.id === id) G.visit.kedai = r; });
+  });
+  const jajanBtn = $derived(!!G.visit?.kedai?.ada && (G.visit.kedai.stok ?? 0) > 0);
+  const KEDAI_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.6-4.2H4.6Z" fill="#E0583F" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="4.5" y="9" width="15" height="8" rx="1.2" fill="#F7E7C6" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="19.5" r="2" fill="#FFFDF7" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="19.5" r="2" fill="#FFFDF7" stroke="currentColor" stroke-width="1.8"/></svg>`;
   /** saat berkunjung: boleh menaruh kado? (jendela dari pengaturan, dicek lagi oleh server) */
   const kadoOpenNow = $derived(kadoPlaceNow());
   $effect(() => {
@@ -355,6 +372,11 @@
         <span>Kado</span>{#if kadoN}<b>{kadoN}</b>{/if}
       </button>
     {/if}
+    {#if kedaiPill}
+      <button class="kadopill kedai" class:noev={!event} class:dua={kadoPill} style="--evh:{evH}px" onclick={openKedai} aria-label={kedaiTill > 0 ? `Kedai-ku: ${kedaiTill} koin menunggu di laci` : 'Kedai-ku'}>
+        {@html KEDAI_IC}<span>Kedai</span>{#if kedaiTill > 0}<b>{fmtK(kedaiTill)}</b>{:else if !kedaiSeen}<em>BARU</em>{/if}
+      </button>
+    {/if}
     {#if !G.feeding && !G.bath && !sleeping && !kerjaCard && !BG.card && !(guestBar && !wideDesk) && !(longBoard && !wideDesk) && !G.ajak?.down}<QuestChip side={guestBar && wideDesk} />{/if}
     {#if sleeping}
       <div class="sleepbar" class:side={guestBar && wideDesk} bind:offsetHeight={sleepH}>
@@ -462,12 +484,14 @@
           <button class="btn sm" class:on={G.visit.likes?.liked} disabled={G.busy} onclick={likeHouse} aria-label={G.visit.likes?.liked ? 'Rumah ini sudah kamu sukai' : 'Suka rumah ini'}>♥{G.visit.likes?.count ? ` ${G.visit.likes.count}` : ' Suka'}</button>
           <button class="btn sm ic" onclick={() => { G.sheet = 'gift'; G.sheetArg = { to: G.visit.owner.id, name: G.visit.owner.display_name }; }} aria-label="Kirim hadiah" title="Kirim hadiah">{@html I.gift}</button>
           {#if kadoOpenNow}<button class="btn sm ic kado" class:on={G.visit.kado?.placed >= (G.visit.kado?.perPair ?? 1)} onclick={taruhKado} aria-label={G.visit.kado?.placed >= (G.visit.kado?.perPair ?? 1) ? 'Kado sudah ditaruh' : 'Taruh kado di bawah pohon'} title="Taruh kado">{@html KADO_IC}</button>{/if}
+          {#if jajanBtn}<button class="btn sm ic jajan" onclick={() => { sfx.tap(); G.sheet = 'jajan'; }} aria-label="Jajan di kedai {G.visit.owner.display_name}" title="Jajan">{@html KEDAI_IC}</button>{/if}
           <button class="btn sm" onclick={() => { G.view = 'home'; G.visit = null; }}>Pulang</button>
         {:else}
           <button class="btn sm {G.visit.claimed ? '' : 'hot'}" disabled={G.visit.claimed || G.busy} onclick={claimVisit}>{G.visit.claimed ? 'Hadiah sudah diambil' : `Ambil +${settings().social?.visitCoins ?? 20} koin`}</button>
           <button class="btn sm" class:on={G.visit.likes?.liked} disabled={G.busy} onclick={likeHouse} aria-label="Suka rumah ini">♥ {G.visit.likes?.liked ? 'Disukai' : 'Suka'}{G.visit.likes?.count ? ` · ${G.visit.likes.count}` : ''}</button>
           <button class="btn sm" onclick={() => { G.sheet = 'gift'; G.sheetArg = { to: G.visit.owner.id, name: G.visit.owner.display_name }; }}>{@html I.gift} Hadiah</button>
           {#if kadoOpenNow}<button class="btn sm kado" class:on={G.visit.kado?.placed >= (G.visit.kado?.perPair ?? 1)} onclick={taruhKado}>{@html KADO_IC} {G.visit.kado?.placed >= (G.visit.kado?.perPair ?? 1) ? 'Kado ✓' : 'Taruh kado'}</button>{/if}
+          {#if jajanBtn}<button class="btn sm jajan" onclick={() => { sfx.tap(); G.sheet = 'jajan'; }}>{@html KEDAI_IC} Jajan</button>{/if}
           <button class="btn sm" onclick={() => { G.view = 'home'; G.visit = null; }}>Pulang</button>
         {/if}
       </div>
@@ -510,6 +534,8 @@
   {:else if G.sheet === 'kerja'}<KerjaPanel />
   {:else if G.sheet === 'sahabat'}<SahabatPanel />
   {:else if G.sheet === 'kado'}<KadoPanel />
+  {:else if G.sheet === 'kedai'}<KedaiPanel />
+  {:else if G.sheet === 'jajan'}<JajanPanel />
   {/if}
 </div>
 
@@ -547,6 +573,13 @@
   .kadopill svg { width: 22px; height: 22px; color: var(--ink); }
   .kadopill b { min-width: 20px; height: 20px; border-radius: 10px; background: #F2C94C; color: var(--ink); display: grid; place-items: center; font-size: 12.5px; padding: 0 4px; }
   .game.board .kadopill, .game.kfocus .kadopill { display: none; }
+  /* Kedai-ku: pil krem di bawah pil event / kado */
+  .kadopill.kedai { background: #FFF4D6; color: var(--ink); }
+  .kadopill.kedai.dua { top: calc(var(--safe-t) + 192px + var(--evh, 26px) + 36px + var(--hud-x, 0px)); }
+  .kadopill.kedai.dua.noev { top: calc(var(--safe-t) + 186px + 36px + var(--hud-x, 0px)); }
+  .kadopill.kedai svg { color: var(--ink); }
+  .kadopill.kedai em { font-style: normal; background: #E0583F; color: #FFFDF7; font-size: 10.5px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; line-height: 1.35; }
+  .btn.jajan :global(svg) { width: 18px; height: 18px; }
   .event { position: absolute; z-index: 6; top: calc(var(--safe-t) + 186px + var(--hud-x, 0px)); right: max(10px, var(--safe-r)); max-width: calc(52vw - 30px); background: var(--ev); color: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 3px 12px; font-weight: 800; font-size: 13.5px; line-height: 1.2; text-align: center; box-shadow: 0 2px 0 var(--ink); cursor: pointer; overflow-wrap: break-word; }
   .sleepbar, .bathbar { position: absolute; z-index: 15; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 86px); width: min(520px, calc(100vw - 20px)); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; animation: pop .2s ease-out; }
   .sleepbar p, .bathbar p { margin: 0; font-weight: 700; font-size: 14.5px; }
@@ -615,6 +648,7 @@
     .act { flex-direction: row; width: auto; min-width: 116px; justify-content: flex-start; gap: 8px; padding: 6px 12px; font-size: 15px; min-height: 46px; }
     .event { top: calc(var(--safe-t) + 14px); right: auto; left: 50%; transform: translateX(-50%); max-width: 46vw; }
     .kadopill, .kadopill.noev { top: calc(var(--safe-t) + 14px); right: auto; left: calc(50% + min(23vw, 230px) + 10px); }
+    .kadopill.kedai, .kadopill.kedai.noev, .kadopill.kedai.dua, .kadopill.kedai.dua.noev { top: calc(var(--safe-t) + 52px); left: calc(50% + min(23vw, 230px) + 10px); }
     .roombar { top: calc(var(--safe-t) + 52px); left: 50%; transform: translateX(-50%); max-width: 46vw; }
     .roompill { max-width: 30vw; }
     .visit { top: calc(var(--safe-t) + 84px); }

@@ -7,6 +7,7 @@ export const KABAR_LINKS: [string, string][] = [
   ['/#friends', 'Buka menu Teman'],
   ['/#event', 'Lihat event'],
   ['/#kado', 'Lihat kado'],
+  ['/#kedai', 'Buka Kedai-ku'],
   ['/#mutiara', 'Ke Toko Mutiara'],
   ['/#shop', 'Ke toko'],
   ['/#bangunan', 'Ke Toko Bangunan'],
@@ -73,4 +74,14 @@ export const KABAR_RUMAH_BESAR: KabarRilis = {
   url: '/#bangunan',
   cta: 'Ke Toko Bangunan',
   needs: ['teras-depan', 'taman-belakang', 'ruang-makan', 'ruang-belajar', 'ruang-olahraga', 'garasi-bengkel'],
+};
+/** Dapur & Kedai-ku (paket konten 32): dipasang setelah masakan & bahan dasarnya ada di katalog */
+export const KABAR_KEDAI: KabarRilis = {
+  key: 'pack_kabar_kedai',
+  title: 'Baru: Dapur & Kedai-ku!',
+  body: 'Masak hasil kebun dan ikan jadi 22 masakan Nusantara, lalu jual di gerobak depan rumahmu. Warga datang membeli juga saat kamu pergi, tinggal ambil uangnya di laci. Makin laris, gerobakmu naik jadi kedai dengan rak dan resep baru. Teman yang berkunjung bisa jajan di kedaimu! Terbuka mulai pet Lv 3.',
+  days: 14,
+  url: '/#kedai',
+  cta: 'Buka Kedai-ku',
+  needs: ['tumis-kangkung', 'jagung-rebus', 'bahan-bumbu'],
 };
