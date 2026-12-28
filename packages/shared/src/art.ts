@@ -3469,7 +3469,15 @@ export const YARD_EXTRA: {
   cemara?: (g: Ctx, x: number, y: number, kado: number, night: boolean) => string;
   /** pohon kado di dalam ruangan (satu petak); badge = angka kado yang menunggu dibuka */
   pohon?: (g: Ctx, x: number, y: number, kado: number, badge: number, tree: boolean) => string;
+  /** Kedai-ku: gerobak / kedai di pekarangan (tapak 2×1,4 petak mulai (x, y)); tahap 1–3 mengikuti tingkat kedai, stok = porsi tersisa */
+  kedai?: (g: Ctx, x: number, y: number, tahap: number, o: { night: boolean; stok: number }) => string;
 } = {};
+/** letak gerobak Kedai-ku di pekarangan (koordinat rumah): sisi kanan-depan rumah, di samping jalan batu */
+export const KEDAI_YARD = { w: 2, d: 1.4 };
+export function kedaiYardSpot(plan: HousePlan): [number, number] {
+  const { X1, Y1 } = yardBox(plan);
+  return [X1 + 1.6, Y1 - 3];
+}
 /** Natal: pohon kado di petak (x, y) rumah (koordinat rumah), digambar modul akhir tahun; tree = false: tumpukan kado saja */
 export function housePohonKado(x: number, y: number, kado: number, badge = 0, tree = true) {
   return YARD_EXTRA.pohon ? YARD_EXTRA.pohon(HG, x, y, kado, badge, tree) : '';
@@ -3495,7 +3503,7 @@ export function houseYardBounds(plan: HousePlan) {
  * jalan batu ke gerbang, lampu taman & kotak surat, pagar bambu. Semua di luar tapak rumah (tidak menutupi ruangan),
  * digambar sebelum rumah. Satu string SVG tanpa animasi: cukup dibuat ulang bila denah berubah.
  */
-export function houseYardSVG(plan: HousePlan, night = false, natal?: { tree: boolean; kado: number }): string {
+export function houseYardSVG(plan: HousePlan, night = false, natal?: { tree?: boolean; kado?: number; kedai?: { tahap: number; stok: number } }): string {
   if (!plan.rooms.length) return '';
   const { X0, X1, Y0, Y1, a, b, c, d } = yardBox(plan);
   const g = HG, I = (x: number, y: number) => houseIso(x, y);
@@ -3537,10 +3545,12 @@ export function houseYardSVG(plan: HousePlan, night = false, natal?: { tree: boo
   for (let y = Y0 + 0.4, k = 2; y < Y1 - 0.9; y += 0.8, k++) o += flower(I(X1 + 1, y), k);
   // pohon: kiri & kanan rumah, beringin di belakang (mengintip di atas dinding)
   // event Natal (paket 26): pohon kiri diganti cemara berhias & tumpukan kado di bawahnya (art-akhirtahun.ts)
-  if (natal?.tree && YARD_EXTRA.cemara) o += YARD_EXTRA.cemara(g, X0 - 2.1, Y1 + 1.4, natal.kado, night);
+  if (natal?.tree && YARD_EXTRA.cemara) o += YARD_EXTRA.cemara(g, X0 - 2.1, Y1 + 1.4, natal.kado ?? 0, night);
   else o += FURN.pohon.draw(g, X0 - 2.1, Y1 + 1.4, 1, 1, FURN.pohon.colors, {});
   o += FURN.pohon.draw(g, X1 + 1.6, Y0 - 2.2, 1, 1, { main: '#4F9A57', accent: '#8A5A36' }, {});
   o += FURN.beringin.draw(g, X0 - 2.3, Y0 - 2.3, 1, 1, FURN.beringin.colors, {});
+  // Kedai-ku (paket 32): gerobak / kedai di sisi kanan-depan rumah (art-dapur.ts)
+  if (natal?.kedai && YARD_EXTRA.kedai) { const [kx, ky] = kedaiYardSpot(plan); o += YARD_EXTRA.kedai(g, kx, ky, natal.kedai.tahap, { night, stok: natal.kedai.stok }); }
   // lampu taman (menyala malam hari) & kotak surat di dekat gerbang
   { const p = I(c - 1.2, d - 2.4);
     o += `<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="9" ry="4" fill="${INK}" opacity=".15"/><rect x="${f1(p[0] - 2.5)}" y="${f1(p[1] - 60)}" width="5" height="60" fill="#3B3F55" stroke="${INK}" stroke-width="1.4"/>`;
