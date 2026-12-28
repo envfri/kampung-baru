@@ -331,7 +331,7 @@ test('keakraban: Kenal → cerita + koin, Akrab → resep rahasia terbuka, Sahab
   // lencana: resep rahasia pertama selesai, sahabat sekampung 1/6
   const q = async (id: string) => (await db.one(`select progress, completed_at from quest_progress where user_id = $1 and quest_id = $2`, [a.id, id]));
   assert.ok((await q('b-pewaris-resep')).completed_at);
-  assert.equal((await q('b-sahabat-sekampung')).progress, 1);
+  assert.equal((await q('b-warga-sekampung')).progress, 1);
   assert.ok((await q('b-kurir-kampung')).completed_at);
   // ambang diturunkan admin: tahap yang terlewat dirayakan sekaligus pada antaran berikutnya (warga lain, dari nol)
   await setPesanan({ akrabAt: [1, 2, 3] });

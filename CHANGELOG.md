@@ -4,6 +4,24 @@ Semua perubahan BUPI. Versi mengikuti [semver](https://semver.org/lang/id/): fit
 
 > Berkas ini dibuat dari `packages/shared/src/changelog.ts` dengan `npm run changelog`. Jangan diedit langsung.
 
+## 0.55.0 · 2026-12-28 · Pesanan Warga & resep rahasia
+
+_Penjaga toko kini menitip pesanan masakan tiap hari. Antar pesanannya untuk koin lebih, makin akrab dengan mereka, dengarkan cerita kampung, dan pelajari resep rahasianya._
+
+### Baru
+
+- Pesanan Warga: tiap hari tiga penjaga toko menitip pesanan masakan di tab Pesanan (panel Kedai-ku). Antar masakannya dari Tas untuk bayaran 30% di atas harga kedai dan sedikit XP. Pesanan baru datang tiap pukul 06.00 WIB. _(pemain)_
+- Belum punya masakannya? Ketuk "Masak dulu" dan resepnya langsung disorot di Dapur. Pesanan juga bisa diantar langsung di toko penjaganya. _(pemain)_
+- Keakraban: tiap pesanan terantar membuatmu makin dekat dengan warga itu, dari Tetangga jadi Kenal (3 pesanan), Akrab (8), lalu Sahabat (15). Tiap tahap membuka satu cerita tentang mereka dan kampung, dengan hadiah koin di tahap Kenal dan Mutiara di tahap Sahabat. _(pemain)_
+- Resep rahasia: saat Akrab, tiap warga mengajarkan satu masakan yang tidak ada di tempat lain: Serabi Jagung Kuah Kinca (Bu Serabi), Nasi Liwet (Pak Jati), Puding Stroberi (Mbak Benang), Es Mutiara Melati (Nyai Mutiara), Jus Sehat Wortel Tomat (Mbok Jamu), dan Nasi Bungkus (Pak Tukang). Bisa dimakan pet dan dijual di kedai dengan untung lebih baik. _(pemain)_
+- 4 lencana baru: Kurir Kampung, Andalan Warga, Pewaris Resep, dan Sahabat Sekampung. _(pemain)_
+
+### Perubahan
+
+- Panel Kedai-ku kini punya empat tab: Kedai, Dapur, Pesanan, dan Resep (Buku Resep). Tombol Kedai di rumah bertitik merah saat ada pesanan yang belum kamu lihat hari itu. _(pemain)_
+- Admin: Pengaturan › pesanan (jumlah pesanan per hari, persen bayaran, XP, ambang keakraban, hadiah tahap). Item › Makanan › Resep punya pilihan "Resep rahasia milik" seorang penjaga toko, jadi resep rahasia baru bisa ditambah tanpa rilis. Pengumuman "Baru: Pesanan Warga & resep rahasia" dipasang sekali saat paket terpasang (10 hari, bisa diubah/dihapus); tujuan tombol pengumuman baru: Lihat pesanan warga.
+- Teknis: shared warga.ts (enam warga, pesanan harian yang tetap per pemain & hari kedai, tahap keakraban) & art-warga.ts (6 ikon); migrasi 039_pesanan.sql (pesanan, warga_akrab); lib/pesanan.ts; rute GET /api/pesanan & POST /api/pesanan/antar; /api/me kedai.pesanan; /api/kedai mengirim resep rahasia yang terbuka; paket konten 33 (seed-warga.ts, pack_warga33): 6 masakan & 4 lencana, harga kedai ≈ 1,45 × nilai bahan + 12; peristiwa tugas pesanan & warga_akrab. Nama & rupa penjaga toko kini dari satu daftar bersama. Uji baru: pesanan.test.ts, warga-art.test.ts, e2e-pesanan.
+
 ## 0.54.0 · 2026-12-28 · Dapur & Kedai-ku
 
 _Masak hasil kebun dan ikan jadi 22 masakan Nusantara, lalu jual di gerobak depan rumahmu. Warga membeli juga saat kamu pergi, dan gerobakmu bisa naik jadi kedai._
@@ -23,6 +41,8 @@ _Masak hasil kebun dan ikan jadi 22 masakan Nusantara, lalu jual di gerobak depa
 
 - Admin: Pengaturan › kedai (level buka, jeda pembeli, ambang tingkat, rak / isi rak / pembeli per tingkat, jajan & tip, XP masak). Item › Makanan punya isian Resep Dapur (bahan per baris, harga jual di kedai, tingkat kedai), jadi masakan baru bisa ditambah tanpa rilis. Pusat notifikasi: "Kedai-ku kehabisan stok" & "Teman jajan di kedaimu". Pengumuman "Baru: Dapur & Kedai-ku!" dipasang sekali saat paket terpasang (14 hari, bisa diubah/dihapus); tujuan tombol pengumuman baru: Buka Kedai-ku.
 - Teknis: shared dapur.ts (resep, kelompok ikan, simulasi pembeli deterministik dengan batas harian & hari kedai 06.00 WIB) & art-dapur.ts (28 ikon, gerobak 3 tahap); migrasi 038_kedai.sql (kedai, resep_log, kedai_jajan); lib/kedai.ts & routes/kedai.ts (/api/kedai, /api/dapur/masak, /api/kedai/stok|tarik|ambil|of/:id|jajan); paket konten 32 (seed-dapur.ts, pack_dapur32): 28 item & 6 lencana; peristiwa tugas masak, kedai_jual, kedai_naik, jajan; pekerja latar mengirim notifikasi stok habis. Harga kedai ≈ 1,3 × nilai bahan + 12; harga jual kembali di Pasar selalu di bawah nilai bahan. Uji baru: dapur.test.ts, dapur-art.test.ts, e2e-kedai. Uji Panen Buah tidak lagi gagal acak.
+
+Commit: [`35a6548`](https://github.com/envfri/kampung-baru/commit/35a6548), [`ebb0f1d`](https://github.com/envfri/kampung-baru/commit/ebb0f1d)
 
 ## 0.53.0 · 2026-12-28 · Rumah Besar: 6 ruangan & 88 barang koin baru
 

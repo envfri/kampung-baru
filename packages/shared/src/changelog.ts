@@ -39,9 +39,26 @@ export const REPO_URL = 'https://github.com/envfri/kampung-baru';
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-28',
+    title: 'Pesanan Warga & resep rahasia',
+    summary: 'Penjaga toko kini menitip pesanan masakan tiap hari. Antar pesanannya untuk koin lebih, makin akrab dengan mereka, dengarkan cerita kampung, dan pelajari resep rahasianya.',
+    items: [
+      { kind: 'baru', text: 'Pesanan Warga: tiap hari tiga penjaga toko menitip pesanan masakan di tab Pesanan (panel Kedai-ku). Antar masakannya dari Tas untuk bayaran 30% di atas harga kedai dan sedikit XP. Pesanan baru datang tiap pukul 06.00 WIB.', player: true },
+      { kind: 'baru', text: 'Belum punya masakannya? Ketuk "Masak dulu" dan resepnya langsung disorot di Dapur. Pesanan juga bisa diantar langsung di toko penjaganya.', player: true },
+      { kind: 'baru', text: 'Keakraban: tiap pesanan terantar membuatmu makin dekat dengan warga itu, dari Tetangga jadi Kenal (3 pesanan), Akrab (8), lalu Sahabat (15). Tiap tahap membuka satu cerita tentang mereka dan kampung, dengan hadiah koin di tahap Kenal dan Mutiara di tahap Sahabat.', player: true },
+      { kind: 'baru', text: 'Resep rahasia: saat Akrab, tiap warga mengajarkan satu masakan yang tidak ada di tempat lain: Serabi Jagung Kuah Kinca (Bu Serabi), Nasi Liwet (Pak Jati), Puding Stroberi (Mbak Benang), Es Mutiara Melati (Nyai Mutiara), Jus Sehat Wortel Tomat (Mbok Jamu), dan Nasi Bungkus (Pak Tukang). Bisa dimakan pet dan dijual di kedai dengan untung lebih baik.', player: true },
+      { kind: 'baru', text: '4 lencana baru: Kurir Kampung, Andalan Warga, Pewaris Resep, dan Sahabat Sekampung.', player: true },
+      { kind: 'ubah', text: 'Panel Kedai-ku kini punya empat tab: Kedai, Dapur, Pesanan, dan Resep (Buku Resep). Tombol Kedai di rumah bertitik merah saat ada pesanan yang belum kamu lihat hari itu.', player: true },
+      { kind: 'ubah', text: 'Admin: Pengaturan › pesanan (jumlah pesanan per hari, persen bayaran, XP, ambang keakraban, hadiah tahap). Item › Makanan › Resep punya pilihan "Resep rahasia milik" seorang penjaga toko, jadi resep rahasia baru bisa ditambah tanpa rilis. Pengumuman "Baru: Pesanan Warga & resep rahasia" dipasang sekali saat paket terpasang (10 hari, bisa diubah/dihapus); tujuan tombol pengumuman baru: Lihat pesanan warga.' },
+      { kind: 'ubah', text: 'Teknis: shared warga.ts (enam warga, pesanan harian yang tetap per pemain & hari kedai, tahap keakraban) & art-warga.ts (6 ikon); migrasi 039_pesanan.sql (pesanan, warga_akrab); lib/pesanan.ts; rute GET /api/pesanan & POST /api/pesanan/antar; /api/me kedai.pesanan; /api/kedai mengirim resep rahasia yang terbuka; paket konten 33 (seed-warga.ts, pack_warga33): 6 masakan & 4 lencana, harga kedai ≈ 1,45 × nilai bahan + 12; peristiwa tugas pesanan & warga_akrab. Nama & rupa penjaga toko kini dari satu daftar bersama. Uji baru: pesanan.test.ts, warga-art.test.ts, e2e-pesanan.' },
+    ],
+  },
+  {
     version: '0.54.0',
     date: '2026-12-28',
     title: 'Dapur & Kedai-ku',
+    commits: ['35a6548', 'ebb0f1d'],
     summary: 'Masak hasil kebun dan ikan jadi 22 masakan Nusantara, lalu jual di gerobak depan rumahmu. Warga membeli juga saat kamu pergi, dan gerobakmu bisa naik jadi kedai.',
     items: [
       { kind: 'baru', text: 'Dapur: masak 22 masakan Nusantara dari hasil kebun, ikan kolam, dan bahan dasar dari Pasar, mulai Tumis Kangkung dan Jagung Rebus sampai Kolak Labu, Pindang Ikan, dan Tumpeng Kampung. Bahannya diambil dari Tas dan masakannya langsung jadi; bisa beberapa porsi sekaligus. Resep ikan menerima ikan apa saja dari tingkat yang sama.', player: true },

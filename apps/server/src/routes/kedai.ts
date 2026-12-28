@@ -155,7 +155,7 @@ export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db
       const level = levelUp ?? row.level;
       return {
         ok: true, coin, porsi,
-        levelUp: levelUp ? { level, tahap: kedaiTahap(level), tahapBaru: kedaiTahap(level) > kedaiTahap(row.level), caps: kedaiCaps(level, k), resep: cat.items.filter((i) => { const r = resepOf(i); return i.active && i.kind === 'food' && !!r && r.lv > row.level && r.lv <= level; }).map((i) => i.id) } : null,
+        levelUp: levelUp ? { level, tahap: kedaiTahap(level), tahapBaru: kedaiTahap(level) > kedaiTahap(row.level), caps: kedaiCaps(level, k), resep: cat.items.filter((i) => { const r = resepOf(i); return i.active && i.kind === 'food' && !!r && !r.rahasia && r.lv > row.level && r.lv <= level; }).map((i) => i.id) } : null,
         kedai: kedaiView(state, level, k, cat, await jajanCount(t, uid)), ...(await patch(t, uid, ['wallet'])),
       };
     });

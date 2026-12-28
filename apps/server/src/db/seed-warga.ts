@@ -39,7 +39,7 @@ export const WARGA_QUESTS: Q[] = [
   { id: 'b-kurir-kampung', title: 'Kurir Kampung', description: 'Antar 10 pesanan warga.', event: 'pesanan', filter: {}, target: 10, coin: 80, pearl: 0, xp: 10, url: '/#pesanan', sort: 800 },
   { id: 'b-andalan-warga', title: 'Andalan Warga', description: 'Antar 75 pesanan warga.', event: 'pesanan', filter: {}, target: 75, coin: 250, pearl: 2, xp: 30, url: '/#pesanan', sort: 801 },
   { id: 'b-pewaris-resep', title: 'Pewaris Resep', description: 'Jadi akrab dengan seorang warga sampai diajari resep rahasianya.', event: 'warga_akrab', filter: { tier: '2' }, target: 1, coin: 100, pearl: 0, xp: 15, url: '/#pesanan', sort: 802 },
-  { id: 'b-sahabat-sekampung', title: 'Sahabat Sekampung', description: 'Jadi sahabat keenam penjaga toko.', event: 'warga_akrab', filter: { tier: '3' }, target: 6, coin: 0, pearl: 5, xp: 40, url: '/#pesanan', sort: 803 },
+  { id: 'b-warga-sekampung', title: 'Sahabat Sekampung', description: 'Jadi sahabat keenam penjaga toko.', event: 'warga_akrab', filter: { tier: '3' }, target: 6, coin: 0, pearl: 5, xp: 40, url: '/#pesanan', sort: 803 },
 ];
 
 export async function seedPackV33(db: Db) {
