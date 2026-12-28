@@ -45,4 +45,6 @@ export * from './art-rumah-dalam';
 export * from './art-rumah-hobi';
 export * from './art-busana';
 export * from './dapur';
+export * from './warga';
 export * from './art-dapur';
+export * from './art-warga';

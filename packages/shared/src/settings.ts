@@ -4,6 +4,7 @@ import { KERJA_STORIES } from './kerja';
 import { SAHABAT_GIFTS } from './sahabat';
 import type { Promo } from './promo';
 import { KEDAI_DEFAULT, KEDAI_HELP } from './dapur';
+import { PESANAN_DEFAULT, PESANAN_HELP } from './warga';
 
 export const DEFAULT_SETTINGS = {
   economy: {
@@ -267,6 +268,8 @@ export const DEFAULT_SETTINGS = {
   },
   /** Dapur & Kedai-ku (paket konten 32): lihat dapur.ts */
   kedai: structuredClone(KEDAI_DEFAULT),
+  /** Pesanan Warga (paket konten 33): lihat warga.ts */
+  pesanan: structuredClone(PESANAN_DEFAULT),
   /** Hitung Mundur Tahun Baru di alun-alun */
   hitungMundur: {
     on: true,
@@ -467,6 +470,7 @@ export const SETTINGS_HELP: Record<keyof Settings, string> = {
   kalender: 'Kalender Kado: kotak hadiah harian di kartu panel Event. on = buka/tutup; start = tanggal kotak pertama (WIB, YYYY-MM-DD); jumlah kotak = jumlah baris rewards (1–31, bawaan 12 = 20–31 Desember). Pemain hanya bisa membuka kotak hari ini (WIB); kotak hari yang terlewat tetap tertutup, sekali buka per pemain per hari. rewards = koin, XP, dan Mutiara tiap kotak (baris #1 = hari pertama). items = barang tambahan, satu baris satu barang dengan format "hari id-item jumlah", mis. "7 toples-nastar 2". Pengali koin event tidak berlaku.',
   hitungMundur: 'Hitung Mundur Tahun Baru di alun-alun. on = buka/tutup; at = detik pergantian tahun (WIB, YYYY-MM-DD HH:MM). Layar hitung mundur tampil bagi semua yang ada di alun-alun mulai beforeMin menit sebelum at, lalu pesta kembang api besar sampai afterMin menit sesudahnya. Pemain yang benar-benar hadir di alun-alun saat at (dicek server dari kehadiran, bukan dari HP) tercatat sebagai saksi: dapat lencana Saksi Kembang Api (lencana dengan peristiwa saksi_kembangapi dan filter tahun = tahun) dan ceria untuk pet. tahun = tahun yang disambut, tampil di layar & dipakai untuk lencana; ganti bersama at untuk tahun berikutnya (buat lencana baru di menu Tugas dengan filter tahun yang sama).',
   kedai: KEDAI_HELP,
+  pesanan: PESANAN_HELP,
   bareng: 'Main bareng: longMult = pengali koin & XP untuk game panjang (Catur, Ludo) di atas hadiah main bareng biasa (Kunjungan bareng › coopCoins / coopXp). Jatah harian tetap sama.',
   account: 'Akun tamu & pindah perangkat. transferCodes = izinkan kode pindah perangkat (sekali pakai, berlaku transferMinutes menit). Ajakan "Simpan progres" untuk pemain tamu muncul setelah nudgeDays hari, atau saat pet mencapai Lv nudgeLevel, punya teman pertama, atau menang duel; bila ditunda muncul lagi setelah nudgeSnoozeDays hari.',
   duel: 'Duel dengan teman (Balap Bakiak, Gasing, Tangkap Layangan): main bareng langsung bila keduanya online, atau tantangan melawan bayangan. Hadiah koin dari sistem (tanpa taruhan) dibayar setelah kedua pemain main; perDay = batas duel per pemain per hari; tantangan yang belum selesai batal otomatis setelah expireHours jam (bawaan 6), dan yang menantang bisa membatalkannya sendiri selama temannya belum main.',

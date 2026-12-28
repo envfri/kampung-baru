@@ -9,7 +9,8 @@
 import { dayKey } from './economy';
 import { fishTier, type FishTier } from './art-ikan';
 
-export interface Resep { bahan: [string, number][]; harga: number; lv: number }
+/** rahasia = id warga (penjaga toko) pemilik resep: baru terbuka setelah akrab dengannya (lihat warga.ts) */
+export interface Resep { bahan: [string, number][]; harga: number; lv: number; rahasia?: string }
 export interface DapurItem { id: string; kind: string; name?: string; sell_coin?: number; price_coin?: number; data?: any }
 
 /** kelompok bahan: ikan apa saja dari satu tingkat */
@@ -35,7 +36,8 @@ export function resepOf(item: { data?: any } | null | undefined): Resep | null {
   if (new Set(bahan.map((b) => b[0])).size !== bahan.length) return null;
   const harga = Number(r.harga), lv = Number(r.lv ?? 1);
   if (!Number.isInteger(harga) || harga < 1 || harga > 100_000) return null;
-  return { bahan, harga, lv: Number.isInteger(lv) && lv >= 1 ? lv : 1 };
+  const rahasia = typeof r.rahasia === 'string' && /^[a-z0-9-]{1,32}$/.test(r.rahasia) ? r.rahasia : '';
+  return { bahan, harga, lv: Number.isInteger(lv) && lv >= 1 ? lv : 1, ...(rahasia ? { rahasia } : {}) };
 }
 
 /** barang yang cocok untuk satu kelompok ikan, yang termurah dulu (itu yang dipakai lebih dulu) */
