@@ -96,7 +96,10 @@ export default async function kedaiRoutes(app: FastifyInstance, { db }: { db: Db
       if (state.stock.some((x, i) => x && i !== slot && x.dish === d.item.id)) throw bad('sudah_ada', `${d.item.name} sudah ada di rak lain.`);
       const room = caps.stack - (cur?.qty ?? 0);
       if (room <= 0) throw bad('rak_penuh', 'Rak itu sudah penuh.');
-      const qty = int(Number(b.qty ?? room), 'Jumlah porsi', { min: 1, max: 99 });
+      // tanpa jumlah: isi sebanyak yang ada di Tas, sampai rak penuh
+      const punya = (await t.one<{ qty: number }>(`select qty from inventory where user_id = $1 and item_id = $2 for update`, [uid, d.item.id]))?.qty ?? 0;
+      if (punya < 1) throw bad('not_owned', `${d.item.name} tidak ada di Tas. Masak dulu di Dapur.`);
+      const qty = b.qty === undefined || b.qty === null ? Math.min(room, punya) : int(Number(b.qty), 'Jumlah porsi', { min: 1, max: 99 });
       if (qty > room) throw bad('rak_penuh', `Rak itu hanya muat ${room} porsi lagi.`);
       await addItem(t, uid, d.item.id, -qty);
       while (state.stock.length <= slot) state.stock.push(null);

@@ -339,6 +339,13 @@ test('Kedai-ku: isi rak, pembeli datang tiap jeda, laci diambil sekali, batas pe
   assert.equal((await a.c.post('/api/kedai/stok', { slot: 1, dish: 'jagung-rebus', qty: 4 })).status, 200);
   assert.equal((await a.c.post('/api/kedai/stok', { slot: 2, dish: 'dadar-tomat' })).status, 200, 'tanpa jumlah = isi sampai penuh');
   assert.equal(await qtyOf(a, 'dadar-tomat'), 6);
+  // tanpa jumlah & masakan di Tas lebih sedikit dari isi rak: semua yang ada ditaruh
+  { const sedikit = await player('Stok Sedikit');
+    await give(sedikit, 'jagung-rebus', 3);
+    const rs = await sedikit.c.post('/api/kedai/stok', { slot: 0, dish: 'jagung-rebus' });
+    assert.equal(rs.status, 200, JSON.stringify(rs.body));
+    assert.deepEqual([rs.body.kedai.stock[0].qty, rs.body.inventory['jagung-rebus'] ?? 0], [3, 0]);
+    assert.equal((await sedikit.c.post('/api/kedai/stok', { slot: 0, dish: 'jagung-rebus' })).body.error.code, 'not_owned'); }
   // tarik lagi satu rak
   r = await a.c.post('/api/kedai/tarik', { slot: 2 });
   assert.deepEqual([r.body.kedai.stock[2], r.body.inventory['dadar-tomat']], [null, 10]);
