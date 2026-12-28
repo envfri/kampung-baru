@@ -577,7 +577,7 @@
   .kadopill.kedai { background: #FFF4D6; color: var(--ink); }
   .kadopill.kedai.dua { top: calc(var(--safe-t) + 192px + var(--evh, 26px) + 36px + var(--hud-x, 0px)); }
   .kadopill.kedai.dua.noev { top: calc(var(--safe-t) + 186px + 36px + var(--hud-x, 0px)); }
-  .kadopill.kedai svg { color: var(--ink); }
+  .kadopill.kedai :global(svg) { width: 22px; height: 22px; color: var(--ink); flex: none; }
   .kadopill.kedai em { font-style: normal; background: #E0583F; color: #FFFDF7; font-size: 10.5px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; line-height: 1.35; }
   .btn.jajan :global(svg) { width: 18px; height: 18px; }
   .event { position: absolute; z-index: 6; top: calc(var(--safe-t) + 186px + var(--hud-x, 0px)); right: max(10px, var(--safe-r)); max-width: calc(52vw - 30px); background: var(--ev); color: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 3px 12px; font-weight: 800; font-size: 13.5px; line-height: 1.2; text-align: center; box-shadow: 0 2px 0 var(--ink); cursor: pointer; overflow-wrap: break-word; }

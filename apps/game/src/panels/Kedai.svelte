@@ -266,5 +266,11 @@
   .k.belum .ic :global(svg) { filter: grayscale(1) opacity(.55); }
   .k.kunci { border-style: dashed; }
   .k.kunci.belum .ic :global(svg) { filter: brightness(0) opacity(.28); }
-  @media (max-width: 360px) { .r { flex-wrap: wrap; } .go { flex-direction: row; margin-left: auto; } .g { width: 76px; height: 66px; } }
+  /* HP kecil: tombol Masak turun ke baris sendiri supaya nama & bahan tidak terjepit */
+  @media (max-width: 370px) {
+    .r { display: grid; grid-template-columns: 46px 1fr; align-items: start; }
+    .r .ic { width: 46px; height: 46px; } .r .ic :global(svg) { width: 40px; height: 40px; }
+    .go { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+    .g { width: 76px; height: 66px; }
+  }
 </style>
