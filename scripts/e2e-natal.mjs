@@ -309,7 +309,7 @@ try {
   // kartu profil pemain lain: sahabat besar tampil pas di kotak ikonnya
   const opet = B.p.locator(`svg.room .opet[data-o="${A.id}"]`);
   if (await opet.count()) {
-    await opet.click({ force: true }); await W(700);
+    await opet.dispatchEvent('click'); // (bukan klik koordinat: pet bisa sedang berdiri di bawah pil / kartu HUD) await W(700);
     const card = await B.p.locator('.pcard .bud').innerText().catch(() => '');
     check(/Kerlip/.test(card) && /Rusa Kutup/.test(card), `kartu profil: sahabat aktif Rusa Kutup tampil ("${card.replace(/\n/g, ' ')}")`);
     const ic = await rect(B.p, '.pcard .bud .bic svg'), box = await rect(B.p, '.pcard .bud');

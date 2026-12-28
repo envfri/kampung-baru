@@ -341,7 +341,7 @@ try {
   check(await A.p.locator(`svg.room .bud[data-b="c:${B.id}"]`).count() === 1, 'tuan rumah: sahabat tamu terlihat di rumahnya');
   const opet = A.p.locator(`svg.room .opet[data-o="${B.id}"]`);
   if (await opet.count()) {
-    await opet.click({ force: true }); await W(600);
+    await opet.dispatchEvent('click'); // (bukan klik koordinat: pet bisa sedang berdiri di bawah pil / kartu HUD) await W(600);
     check((await A.p.locator('.pcard .bud').innerText().catch(() => '')).includes('Piyik'), 'kartu profil: sahabat aktif tamu tampil');
     await shot(A, '15-kartu-profil');
     await A.p.locator('.pcard .x').click().catch(() => {});
