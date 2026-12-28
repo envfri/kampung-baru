@@ -87,7 +87,7 @@
   const sellable = $derived(Object.entries(G.me.inventory ?? {}).map(([id, n]) => ({ it: itemOf(id), n: n as number })).filter((x) => x.it && x.it.sell_coin > 0));
   const eventIds = $derived(new Set((G.me.events ?? []).map((e: any) => e.id)));
   const rooms = $derived<any[]>(G.me.rooms ?? []);
-  const maxRooms = $derived(settings().house?.maxRooms ?? 12);
+  const maxRooms = $derived(settings().house?.maxRooms ?? 18);
   const body = $derived(loc?.style?.body ?? '#FDF1D6');
   const roof = $derived(loc?.style?.roof ?? '#3FA06A');
 

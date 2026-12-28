@@ -107,7 +107,7 @@ test('paket 22: barang baru di toko yang benar dengan harga sesuai', async () =>
   const cat = (await client().get('/api/catalog')).body;
   for (const id of Object.keys(ITEMS)) assert.ok(cat.items.some((i: any) => i.id === id), `${id} di /api/catalog`);
   for (const a of SEED_ACTIVITIES_V22) assert.ok(cat.activities.some((x: any) => x.id === a.id), `${a.id} di /api/catalog`);
-  assert.equal(cat.settings.house?.maxRooms ?? DEFAULT_SETTINGS.house.maxRooms, 12);
+  assert.equal(cat.settings.house?.maxRooms ?? DEFAULT_SETTINGS.house.maxRooms, DEFAULT_SETTINGS.house.maxRooms);
 });
 
 test('paket 22: aktivitas memakai animasi yang ada, menunjuk mebel baru, jeda & XP sekelas kamar mandi', async () => {
@@ -325,21 +325,22 @@ test('barang khusus ruangan tidak bisa dibeli, dijual, atau didapat tanpa ruanga
   assert.equal(sold.body.earned, 24);
 });
 
-test('batas rumah: bawaan 12 ruangan (semua jenis ruangan), batas admin tetap berlaku; migrasi 031 hanya mengganti nilai lama 6', async () => {
-  assert.equal(DEFAULT_SETTINGS.house.maxRooms, 12);
+test('batas rumah: bawaan memuat semua jenis ruangan, batas admin tetap berlaku; migrasi 031 & 037 hanya mengganti nilai bawaan lama', async () => {
+  assert.equal(DEFAULT_SETTINGS.house.maxRooms, 18);
+  // (jumlah jenis ruangan bertambah tiap paket ruangan; jumlah pastinya diuji di uji paket masing-masing)
   const types = (await db.query(`select id from items where kind = 'room' and shop is not null and active`)).length;
-  assert.equal(types + 1, 12, 'kamar + 11 jenis ruangan = 12');
-  const { c } = await player('Rumah Penuh', 10000, 200);
+  assert.ok(types >= 11 && types + 1 <= DEFAULT_SETTINGS.house.maxRooms, `kamar + ${types} jenis ruangan muat dalam batas ${DEFAULT_SETTINGS.house.maxRooms}`);
+  const { c } = await player('Rumah Penuh', 30000, 200);
   const rooms = await db.query(`select id, price_coin, price_pearl from items where kind = 'room' and shop is not null order by sort`);
   for (const r of rooms) {
     const res = await c.post('/api/shop/buy', { itemId: r.id, currency: r.price_coin > 0 ? 'coin' : 'pearl' });
     assert.equal(res.status, 200, `${r.id}: ${JSON.stringify(res.body)}`);
   }
   let me = (await c.get('/api/me')).body;
-  assert.equal(me.rooms.length, 12, 'rumah 12 ruangan');
-  // denah 12 ruangan: tersambung, tidak bertumpuk
+  assert.equal(me.rooms.length, rooms.length + 1, 'rumah berisi kamar + semua jenis ruangan');
+  // denah rumah penuh: tersambung, tidak bertumpuk
   const plan = houseLayout(me.rooms.map((r: any) => ({ id: r.id, size: r.size, theme: r.theme, gx: r.gx, gy: r.gy })));
-  assert.equal(plan.rooms.length, 12);
+  assert.equal(plan.rooms.length, rooms.length + 1);
   // batas yang diatur admin (lebih kecil) tetap berlaku
   const { c: c2 } = await player('Rumah Kecil', 10000, 200);
   await db.query(`insert into settings (key, value) values ('game', '{"house":{"maxRooms":3}}'::jsonb) on conflict (key) do update set value = excluded.value`);
@@ -359,6 +360,14 @@ test('batas rumah: bawaan 12 ruangan (semua jenis ruangan), batas admin tetap be
     assert.deepEqual((await db.one(`select value from settings where key = 'game'`)).value.house, { maxRooms: 12, maxSize: 12 });
     await db.query(`update settings set value = '{"house":{"maxRooms":9}}'::jsonb where key = 'game'`);
     await db.exec(sql);
+    assert.equal((await db.one(`select value from settings where key = 'game'`)).value.house.maxRooms, 9);
+    // migrasi 037: 12 (bawaan lama) → 18; angka admin lain tetap
+    const sql37 = readFileSync(new URL('../src/db/migrations/037_rumah_18_ruangan.sql', import.meta.url), 'utf8');
+    await db.query(`update settings set value = '{"house":{"maxRooms":12,"maxSize":12}}'::jsonb where key = 'game'`);
+    await db.exec(sql37);
+    assert.deepEqual((await db.one(`select value from settings where key = 'game'`)).value.house, { maxRooms: 18, maxSize: 12 });
+    await db.query(`update settings set value = '{"house":{"maxRooms":9}}'::jsonb where key = 'game'`);
+    await db.exec(sql37);
     assert.equal((await db.one(`select value from settings where key = 'game'`)).value.house.maxRooms, 9);
   } finally {
     await db.query(`delete from settings where key = 'game'`);

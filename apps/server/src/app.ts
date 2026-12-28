@@ -27,6 +27,10 @@ import { seedProgramAkhirTahun } from './db/seed-promo';
 import { seedKabarAkhirTahun } from './db/seed-kabar';
 import { seedPackV26 } from './db/seed-akhirtahun';
 import { seedPackV27 } from './db/seed-musim';
+import { seedPackV28 } from './db/seed-rumah-luar';
+import { seedPackV29 } from './db/seed-rumah-dalam';
+import { seedPackV30 } from './db/seed-rumah-hobi';
+import { seedPackV31 } from './db/seed-busana';
 import { HttpError, sha256, setTrackHook } from './lib/core';
 import { loadAdmin } from './lib/auth';
 import { getSite, migrateSite, indexStatus, maintenanceInfo, maintenanceOpen, maintenanceResponse, ogImage, renderIndex, retryAfter, seoHead, type Invite } from './lib/site';
@@ -111,6 +115,10 @@ export async function buildApp(opts: AppOpts = {}): Promise<{ app: FastifyInstan
   if (await seedPackV25(db)) app.log.info('Paket konten 25 (Cerdas Cermat Kampung: bank soal kuis, tugas Jawab Kuis Harian, lencana Si Pintar & Juara Cerdas Cermat) ditambahkan');
   if (await seedPackV26(db)) app.log.info('Paket konten 26 (Natal di Kampung & Malam Tahun Baru: event, Kado di Bawah Pohon, Kalender Kado, Hitung Mundur 2027, 4 barang hadiah & 3 lencana) ditambahkan');
   if (await seedPackV27(db)) app.log.info('Paket konten 27 (Set Natal Hangat & Set Malam Tahun Baru di Toko Mutiara, 4 pakaian di Butik, Kue Putri Salju di Pasar) ditambahkan');
+  if (await seedPackV28(db)) app.log.info('Paket konten 28 (Teras Depan & Taman Belakang (ruangan luar, Toko Bangunan)) ditambahkan');
+  if (await seedPackV29(db)) app.log.info('Paket konten 29 (Ruang Makan & Ruang Belajar) ditambahkan');
+  if (await seedPackV30(db)) app.log.info('Paket konten 30 (Ruang Olahraga & Garasi Bengkel) ditambahkan');
+  if (await seedPackV31(db)) app.log.info('Paket konten 31 (pakaian koin baru di Butik Benang) ditambahkan');
   // program akhir tahun 2026: jadwal promo Mutiara + Ajak Teman Baru menyala (sekali; database uji di memori tidak memakainya)
   if (!opts.memoryDb && (await seedProgramAkhirTahun(db))) app.log.info('Program akhir tahun: jadwal promo Mutiara & Ajak Teman Baru dipasang');
   // kabar kampung akhir tahun: jadwal pengumuman (sekali; database uji di memori tidak memakainya)

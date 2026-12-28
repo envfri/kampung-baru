@@ -40,3 +40,7 @@ export * from './musim';
 export * from './akhirtahun';
 export * from './art-akhirtahun';
 export * from './art-musim';
+export * from './art-rumah-luar';
+export * from './art-rumah-dalam';
+export * from './art-rumah-hobi';
+export * from './art-busana';

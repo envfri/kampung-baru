@@ -474,7 +474,7 @@ export default async function gameRoutes(app: FastifyInstance, { db }: { db: Db 
       return once(db, u.id, reqId(req.body?.requestId), async (t) => {
         if (await t.one(`select 1 from rooms where user_id = $1 and room_item = $2`, [u.id, itemId])) throw bad('owned', 'Ruangan ini sudah ada di rumahmu.');
         const n = (await t.one<{ c: number; m: number }>(`select count(*)::int c, coalesce(max(sort), 0)::int m from rooms where user_id = $1`, [u.id]))!;
-        const max = Number((s as any).house?.maxRooms ?? 12);
+        const max = Number((s as any).house?.maxRooms ?? 18);
         if (n.c >= max) throw bad('max_rooms', `Rumahmu sudah punya ${max} ruangan (batas maksimal).`);
         await credit(t, u.id, currency, -price, 'buy', `${itemId}x1`);
         const deco = (id: unknown, kind: string) => (typeof id === 'string' && cat.byId.get(id)?.kind === kind ? id : null);
