@@ -26,7 +26,10 @@ await setAjak({ firstSec: 5, gapMin: 15, perDay: 4 });
 
 async function mk(name, vp, mobile) {
   const ctx = await b.newContext({ viewport: { width: vp[0], height: vp[1] }, hasTouch: mobile, isMobile: mobile });
-  await ctx.addInitScript(() => { try { localStorage.setItem('kb-save-snooze', String(Date.now() + 9e9)); localStorage.setItem('kb-push-asked', String(Date.now() + 9e9)); } catch {} });
+  // 'kb-kerja-ajak': ajakan sekali "cari kerja sambilan" memakai gelembung .ajak yang sama dan didahulukan setelah ±40 detik
+  // di rumah; di skrip ini ditandai sudah pernah tampil supaya gelembung yang muncul pasti ajakan ke alun-alun
+  // (ajakan kerja diuji di e2e-kerja). Tanpa ini "Ayo!" kadang membuka Papan Lowongan, bukan alun-alun.
+  await ctx.addInitScript(() => { try { localStorage.setItem('kb-save-snooze', String(Date.now() + 9e9)); localStorage.setItem('kb-push-asked', String(Date.now() + 9e9)); localStorage.setItem('kb-kerja-ajak', '1'); } catch {} });
   await ctx.request.post(BASE + '/api/auth/guest', { data: {} });
   const st = await (await ctx.request.post(BASE + '/api/pet', { data: { name, color: '#F6B7A8', ear: 'kucing' } })).json();
   await ctx.request.post(BASE + '/api/daily', { data: {} });
@@ -105,6 +108,11 @@ await closeSheets(lupis.p);
 await lupis.p.click('.ajak .go');
 let inAlun = false;
 for (let i = 0; i < 60 && !inAlun; i++) { await W(500); inAlun = (await lupis.p.locator('.sbar, .fp').count()) > 0; }
+if (!inAlun) {
+  // diagnosis: di mana pemain sekarang & pesan apa yang tampil
+  await lupis.p.screenshot({ path: `${OUT}/gagal-ayo.png` });
+  console.log('   keadaan:', JSON.stringify(await lupis.p.evaluate(() => ({ peta: !!document.querySelector('svg.map'), rumah: !!document.querySelector('svg.room'), sheet: document.querySelector('.sheet h2, .sheet .title')?.textContent ?? null, toast: [...document.querySelectorAll('.toast')].map((e) => e.textContent), ajak: !!document.querySelector('.ajak'), walker: document.querySelector('svg.map .walker')?.getAttribute('class') ?? null, teks: document.body.innerText.slice(0, 300) }))));
+}
 check(inAlun, 'Ayo! → pet jalan ke alun-alun');
 m = await memo(lupis.p);
 check(m.nanti === 0, 'Ayo! mereset hitungan Nanti');
