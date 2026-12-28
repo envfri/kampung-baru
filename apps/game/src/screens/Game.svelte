@@ -5,7 +5,7 @@
   import KadoPanel from '../panels/Kado.svelte';
   import KedaiPanel from '../panels/Kedai.svelte';
   import JajanPanel from '../panels/Jajan.svelte';
-  import { kedaiOn, loadKedaiTeman } from '../lib/kedai.svelte';
+  import { kedaiOn, loadKedaiTeman, pesananBaru } from '../lib/kedai.svelte';
   import { rotateSel, newsUnseen } from '../lib/game.svelte';
   import { kadoPlaceNow, taruhKado } from '../lib/kado';
   import FoodTray from '../components/FoodTray.svelte';
@@ -373,8 +373,8 @@
       </button>
     {/if}
     {#if kedaiPill}
-      <button class="kadopill kedai" class:noev={!event} class:dua={kadoPill} style="--evh:{evH}px" onclick={openKedai} aria-label={kedaiTill > 0 ? `Kedai-ku: ${kedaiTill} koin menunggu di laci` : 'Kedai-ku'}>
-        {@html KEDAI_IC}<span>Kedai</span>{#if kedaiTill > 0}<b>{fmtK(kedaiTill)}</b>{:else if !kedaiSeen}<em>BARU</em>{/if}
+      <button class="kadopill kedai" class:noev={!event} class:dua={kadoPill} style="--evh:{evH}px" onclick={openKedai} aria-label={kedaiTill > 0 ? `Kedai-ku: ${kedaiTill} koin menunggu di laci` : pesananBaru() ? 'Kedai-ku: ada pesanan warga' : 'Kedai-ku'}>
+        {@html KEDAI_IC}<span>Kedai</span>{#if kedaiTill > 0}<b>{fmtK(kedaiTill)}</b>{:else if !kedaiSeen}<em>BARU</em>{/if}{#if kedaiSeen && pesananBaru()}<i class="titik" title="Ada pesanan warga"></i>{/if}
       </button>
     {/if}
     {#if !G.feeding && !G.bath && !sleeping && !kerjaCard && !BG.card && !(guestBar && !wideDesk) && !(longBoard && !wideDesk) && !G.ajak?.down}<QuestChip side={guestBar && wideDesk} />{/if}
@@ -578,6 +578,7 @@
   .kadopill.kedai.dua { top: calc(var(--safe-t) + 192px + var(--evh, 26px) + 36px + var(--hud-x, 0px)); }
   .kadopill.kedai.dua.noev { top: calc(var(--safe-t) + 186px + 36px + var(--hud-x, 0px)); }
   .kadopill.kedai :global(svg) { width: 22px; height: 22px; color: var(--ink); flex: none; }
+  .kadopill.kedai .titik { position: absolute; top: -4px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #E0583F; border: 2px solid var(--ink); }
   .kadopill.kedai em { font-style: normal; background: #E0583F; color: #FFFDF7; font-size: 10.5px; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: 0 6px; line-height: 1.35; }
   .btn.jajan :global(svg) { width: 18px; height: 18px; }
   .event { position: absolute; z-index: 6; top: calc(var(--safe-t) + 186px + var(--hud-x, 0px)); right: max(10px, var(--safe-r)); max-width: calc(52vw - 30px); background: var(--ev); color: #fff; border: 2.5px solid var(--ink); border-radius: 16px; padding: 3px 12px; font-weight: 800; font-size: 13.5px; line-height: 1.2; text-align: center; box-shadow: 0 2px 0 var(--ink); cursor: pointer; overflow-wrap: break-word; }

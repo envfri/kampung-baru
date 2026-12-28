@@ -9,17 +9,21 @@
   import { COIN, PEARL, I } from '../lib/icons';
   import { sfx } from '../lib/sfx';
   import ExpandRooms from '../components/ExpandRooms.svelte';
-  import { SAHABAT_BY_ITEM, SAHABAT_INFO } from '@kb/shared';
+  import { SAHABAT_BY_ITEM, SAHABAT_INFO, WARGA } from '@kb/shared';
   import { ownsSp, openSahabat } from '../lib/sahabat.svelte';
+  import { KD, kedaiOn, loadPesanan, antarPesanan } from '../lib/kedai.svelte';
 
-  const KEEPERS: Record<string, { name: string; look: any; greet: string; wear?: string[] }> = {
-    pasar: { name: 'Bu Serabi', look: { color: '#F2EEE3', ear: 'kelinci', pattern: 'ujung', eyes: 'senyum' }, greet: 'Jajanan hangat, bibit segar! Mau beli apa hari ini?' },
-    mebel: { name: 'Pak Jati', look: { color: '#B98A64', ear: 'anjing', pattern: 'totol', eyes: 'bulat' }, greet: 'Mebel kayu jati asli kampung. Pilih yang cocok buat rumahmu!' },
-    butik: { name: 'Mbak Benang', look: { color: '#C9B6E8', ear: 'kucing', pattern: 'bintang', eyes: 'berbinar' }, greet: 'Ada model baru, lho. Coba yang mana?', wear: ['kebaya-kutubaru', 'konde-melati'] },
-    mutiara: { name: 'Nyai Mutiara', look: { color: '#9FD0E8', ear: 'antena', pattern: 'polos', eyes: 'bintang' }, greet: 'Barang istimewa, khusus dibeli dengan Mutiara.' },
-    jamu: { name: 'Mbok Jamu', look: { color: '#F4D58D', ear: 'kelinci', pattern: 'ujung', eyes: 'senyum' }, greet: 'Kurang enak badan? Minum jamu, besok segar lagi!' },
-    bangunan: { name: 'Pak Tukang', look: { color: '#F4D58D', ear: 'tunas', pattern: 'belang', eyes: 'bulat' }, greet: 'Mau tambah ruangan, atau perluas ruangan yang ada? Pak Tukang siap!' },
+  /** sapaan penjaga toko; nama, rupa & busananya dari daftar warga (@kb/shared warga.ts) */
+  const GREET: Record<string, string> = {
+    pasar: 'Jajanan hangat, bibit segar! Mau beli apa hari ini?',
+    mebel: 'Mebel kayu jati asli kampung. Pilih yang cocok buat rumahmu!',
+    butik: 'Ada model baru, lho. Coba yang mana?',
+    mutiara: 'Barang istimewa, khusus dibeli dengan Mutiara.',
+    jamu: 'Kurang enak badan? Minum jamu, besok segar lagi!',
+    bangunan: 'Mau tambah ruangan, atau perluas ruangan yang ada? Pak Tukang siap!',
   };
+  const KEEPERS: Record<string, { name: string; look: any; greet: string; wear?: string[] }> = Object.fromEntries(
+    WARGA.map((w) => [w.id, { name: w.name, look: w.look, wear: w.wear, greet: GREET[w.id] ?? `Selamat datang!` }]));
   const KIND_LABEL: Record<string, string> = { food: 'Makanan', seed: 'Bibit', furniture: 'Mebel', wallpaper: 'Dinding', floor: 'Lantai', wear: 'Pakaian', room: 'Ruangan', material: 'Lainnya', fish: 'Ikan', sahabat: 'Sahabat' };
   /** bagian tubuh pakaian, urut seperti tab Butik */
   const SLOT_LABEL: Record<string, string> = { body: 'Baju', head: 'Kepala', face: 'Wajah', neck: 'Leher', back: 'Punggung', hand: 'Dibawa' };
@@ -91,7 +95,21 @@
   const body = $derived(loc?.style?.body ?? '#FDF1D6');
   const roof = $derived(loc?.style?.roof ?? '#3FA06A');
 
-  onMount(() => { if (!loc?.sells_back) G.shopTab = 'buy'; });
+  onMount(() => { if (!loc?.sells_back) G.shopTab = 'buy'; if (kedaiOn()) loadPesanan(); });
+  /** Pesanan Warga: pesanan penjaga toko ini yang belum diantar hari ini (bisa diantar langsung di tokonya) */
+  const pesan = $derived.by(() => {
+    if (!kedaiOn() || !loc) return null;
+    const o = (KD.pesanan?.list ?? []).find((x) => x.npc === loc.id && !x.done);
+    const it = o ? itemOf(o.dish) : null;
+    return o && it ? { ...o, it, punya: Number(G.me.inventory?.[o.dish] ?? 0) } : null;
+  });
+  async function antarDiToko() {
+    if (!pesan) return;
+    const r = await antarPesanan(pesan.slot);
+    // naik tahap keakraban: kartu perayaannya ada di panel Kedai-ku
+    if (r?.naik) { G.sheetArg = { tab: 'pesanan' }; G.sheet = 'kedai'; }
+  }
+  function masakDulu() { if (!pesan) return; sfx.tap(); KD.sorot = pesan.dish; G.sheetArg = { tab: 'dapur' }; G.sheet = 'kedai'; }
 
   function sub(it: any) {
     if (it.kind === 'food') return (it.data?.cure ? 'Menyembuhkan · ' : '') + effText(it.data?.effects);
@@ -268,6 +286,14 @@
   </div>
 
   <section class="panel" aria-label="Barang di {loc?.name}">
+    {#if pesan && !triedItems.length}
+      <div class="pesan" role="region" aria-label="Pesanan {keeper.name}">
+        <span class="pi">{@html itemIcon(pesan.it)}</span>
+        <span class="pt"><b>Pesanan {keeper.name}</b><small>{pesan.qty}× {pesan.it.name} · di Tas: {pesan.punya}</small></span>
+        {#if pesan.punya >= pesan.qty}<button class="btn sm hot" disabled={G.busy} onclick={antarDiToko}>Antar <span class="amt">{@html COIN}{fmt(pesan.coin)}</span></button>
+        {:else}<button class="btn sm" onclick={masakDulu}>Masak dulu</button>{/if}
+      </div>
+    {/if}
     {#if triedItems.length && (G.shopTab === 'buy' || !loc?.sells_back)}
       <!-- Kaca Pas: bilah lengket berisi barang yang dicoba -->
       <div class="fit" role="region" aria-label="Kaca Pas">
@@ -461,6 +487,15 @@
   .nb { position: absolute; top: -9px; right: -9px; font-style: normal; background: var(--low); color: #fff; border: 2px solid var(--ink); border-radius: 9px; font-size: 10.5px; font-weight: 800; padding: 0 5px; line-height: 15px; transform: rotate(8deg); white-space: nowrap; }
   .slots { padding-top: 8px; }
   /* Kaca Pas: lengket di atas panel saat digulir */
+  .pesan { display: flex; align-items: center; gap: 8px; background: #FFF4D6; border: 2.5px solid var(--ink); border-radius: 16px; padding: 7px 10px; margin-bottom: 8px; }
+  .pesan .pi { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: #FFFDF7; border: 2px solid var(--ink); border-radius: 10px; }
+  .pesan .pi :global(svg) { width: 34px; height: 34px; }
+  .pesan .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .pesan .pt b { font-size: 14px; }
+  .pesan .pt small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .pesan .btn { flex: none; }
+  .pesan .amt { display: inline-flex; align-items: center; gap: 2px; margin-left: 3px; }
+  .pesan .amt :global(svg) { width: 15px; height: 15px; }
   .fit { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 6px; background: #E6F3EC; border: 2.5px solid var(--ink); border-radius: 16px; padding: 8px 10px; box-shadow: 0 3px 0 var(--ink); }
   /* tutup celah padding di atas bilah supaya kartu yang digulir tidak terlihat di atasnya */
   .fit::before { content: ''; position: absolute; left: -20px; right: -20px; top: -17px; height: 14.5px; background: var(--paper); }

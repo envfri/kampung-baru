@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import { itemIcon, renderRoom, renderPet, ROOM_VIEWBOX, PREMIUM_SETS, PREMIUM_SET_BY_KEY, KEBUN_CROPS, FISH_TIERS, FISH_TIER_KEYS, isEdisi, EDISI_SPESIAL, edisiBadge, edisiLabel } from '@kb/shared';
+  import { itemIcon, renderRoom, renderPet, ROOM_VIEWBOX, PREMIUM_SETS, PREMIUM_SET_BY_KEY, KEBUN_CROPS, FISH_TIERS, FISH_TIER_KEYS, isEdisi, EDISI_SPESIAL, edisiBadge, edisiLabel, WARGA } from '@kb/shared';
   import { api } from '../lib/api';
   import { A, can, err, toast, ask, num, dt, toLocal, fromLocal, setQuery } from '../lib/store.svelte';
   import { type FDef, readFilters, isActive } from '../lib/filters';
@@ -139,7 +139,7 @@
     f.data ??= {}; if (f.kind === 'food') f.data.effects ??= {};
     // masakan Dapur: resep diedit sebagai teks "id-barang jumlah" per baris (lihat save)
     // (disimpan di form supaya ikut terdeteksi sebagai perubahan yang belum disimpan)
-    f.resepTeks = (f.data.resep?.bahan ?? []).map((b: [string, number]) => `${b[0]} ${b[1]}`).join('\n'); f.resepHarga = f.data.resep?.harga ?? ''; f.resepLv = f.data.resep?.lv ?? 1;
+    f.resepTeks = (f.data.resep?.bahan ?? []).map((b: [string, number]) => `${b[0]} ${b[1]}`).join('\n'); f.resepHarga = f.data.resep?.harga ?? ''; f.resepLv = f.data.resep?.lv ?? 1; f.resepRahasia = f.data.resep?.rahasia ?? '';
     if (f.kind === 'fish') { f.data.time ??= {}; f.data.tier ??= 'biasa'; }
     if (f.kind === 'material' && Number(f.data.fishWeight) > 0) f.data.find ??= 'junk';
     f.data.set ??= '';
@@ -171,8 +171,8 @@
       const data: any = { ...rest, ...(set ? { set } : {}), ...(edisi ? { edisi: typeof edisi === 'number' ? edisi : 1 } : {}) };
       // resep masakan (hanya Makanan): baris kosong = bukan masakan
       const baris = form.kind === 'food' ? String(form.resepTeks ?? '').split('\n').map((l) => l.trim()).filter(Boolean) : [];
-      if (baris.length) data.resep = { bahan: baris.map((l) => { const m = /^(\S+)\s+(\d+)$/.exec(l); return m ? [m[1], Number(m[2])] : [l, NaN]; }), harga: Number(form.resepHarga), lv: Number(form.resepLv) || 1 };
-      const { resepTeks: _t, resepHarga: _h, resepLv: _l, ...polos } = form;
+      if (baris.length) data.resep = { bahan: baris.map((l) => { const m = /^(\S+)\s+(\d+)$/.exec(l); return m ? [m[1], Number(m[2])] : [l, NaN]; }), harga: Number(form.resepHarga), lv: Number(form.resepLv) || 1, ...(form.resepRahasia ? { rahasia: form.resepRahasia } : {}) };
+      const { resepTeks: _t, resepHarga: _h, resepLv: _l, resepRahasia: _r, ...polos } = form;
       void _t; void _h; void _l;
       const body = { ...polos, data, available_from: fromLocal(form.available_from), available_to: fromLocal(form.available_to), shop: form.shop || null, event_id: form.event_id || null };
       if (creating) await api.post('/api/admin/items', body); else await api.put(`/api/admin/items/${form.id}`, body);
@@ -314,7 +314,14 @@
               <div class="grid2">
                 <label>Harga jual di kedai (koin)<input type="number" min="1" max="100000" bind:value={form.resepHarga} /></label>
                 <label>Terbuka di kedai tingkat<input type="number" min="1" max="10" bind:value={form.resepLv} /></label>
+                <label>Resep rahasia milik
+                  <select bind:value={form.resepRahasia}>
+                    <option value="">Bukan resep rahasia</option>
+                    {#each WARGA as w (w.id)}<option value={w.id}>{w.name} ({w.id})</option>{/each}
+                  </select>
+                </label>
               </div>
+              <span class="help">Resep rahasia baru terbuka setelah pemain Akrab dengan penjaga toko itu lewat Pesanan Warga (tingkat kedai tetap berlaku). Tiap penjaga boleh punya lebih dari satu resep rahasia.</span>
             {/if}
           {:else if form.kind === 'furniture'}
             <div class="grid2">

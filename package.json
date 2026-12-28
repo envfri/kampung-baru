@@ -52,6 +52,7 @@
     "test:e2e:rumah-hobi": "node scripts/e2e-rumah-hobi.mjs",
     "test:e2e:busana": "node scripts/e2e-busana.mjs",
     "test:e2e:kedai": "node scripts/e2e-kedai.mjs",
+    "test:e2e:pesanan": "node scripts/e2e-pesanan.mjs",
     "icons": "node --import tsx scripts/make-icons.mjs",
     "sahabat-sheet": "node --import tsx scripts/sahabat-sheet.mjs",
     "site-assets": "node --import tsx scripts/site-assets.mjs",

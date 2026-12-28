@@ -1,8 +1,8 @@
 // Dapur & Kedai-ku (sisi game): keadaan panel Kedai, memasak, mengisi rak, mengambil uang laci, jajan di kedai teman.
 // Aturan mainnya di @kb/shared dapur.ts; semua angka dihitung server, di sini hanya menampilkan & mengirim permintaan.
-import { resepOf, type Resep } from '@kb/shared';
+import { kedaiDay, resepOf, WARGA_BY_ID, AKRAB_NAMA, type Resep } from '@kb/shared';
 import { api, rid } from './api';
-import { G, items, run, toast, fx, fail } from './game.svelte';
+import { G, items, run, toast, fx, fail, serverNow } from './game.svelte';
 import { sfx } from './sfx';
 
 export interface KedaiView {
@@ -16,8 +16,18 @@ export const KD = $state<{
   resep: Record<string, number>;
   /** hasil "Ambil" terakhir (untuk kartu naik tingkat) */
   naik: null | { level: number; tahap: number; tahapBaru: boolean; caps: { slots: number; stack: number; pembeli: number }; resep: string[] };
-  tab: 'kedai' | 'dapur' | 'buku';
-}>({ view: null, resep: {}, naik: null, tab: 'kedai' });
+  tab: 'kedai' | 'dapur' | 'pesanan' | 'buku';
+  /** id warga yang resep rahasianya sudah terbuka */
+  rahasia: string[];
+  /** Pesanan Warga: pesanan hari ini & keakraban per warga (null = belum dimuat) */
+  pesanan: null | { on: boolean; list: Pesanan[]; akrab: Record<string, Akrab> };
+  /** naik tahap keakraban terakhir (untuk kartu perayaan) */
+  akrabNaik: null | { npc: string; tier: number; cerita: string[]; coin: number; pearl: number; resep: string[] };
+  /** masakan yang disorot di tab Dapur (dari tombol "Masak dulu" di pesanan) */
+  sorot: string | null;
+}>({ view: null, resep: {}, naik: null, tab: 'kedai', rahasia: [], pesanan: null, akrabNaik: null, sorot: null });
+export interface Pesanan { slot: number; npc: string; dish: string; qty: number; coin: number; line: number; done: boolean }
+export interface Akrab { orders: number; tier: number; next: number | null; pct: number }
 
 /** fitur menyala & pet sudah cukup level */
 export const kedaiOn = () => !!G.me?.kedai?.on && !!G.me?.kedai?.open;
@@ -39,7 +49,7 @@ const take = (r: any) => { if (r?.kedai) { KD.view = r.kedai; sync(); } };
 export async function loadKedai() {
   try {
     const r: any = await api.get('/api/kedai');
-    KD.view = r.kedai; KD.resep = r.resep ?? {};
+    KD.view = r.kedai; KD.resep = r.resep ?? {}; KD.rahasia = r.rahasia ?? [];
     if (r.serverNow) G.offset = r.serverNow - Date.now();
     sync();
   } catch (e) { fail(e); }
@@ -87,3 +97,44 @@ export async function jajan(owner: string, slot: number) {
   toast(`${items().get(r.dish)?.name ?? 'Jajanan'} masuk Tas. Selamat jajan!`, 'good');
   return r;
 }
+
+/* ---------------- Pesanan Warga ---------------- */
+
+/** resep ini bisa dimasak sekarang? (tingkat kedai cukup; resep rahasia sudah diajarkan pemiliknya) */
+export const resepTerbuka = (r: Resep, level: number) => r.lv <= level && (!r.rahasia || KD.rahasia.includes(r.rahasia));
+
+const SEEN = 'kb-pesanan-seen';
+let seenDay = $state((() => { try { return localStorage.getItem(SEEN) ?? ''; } catch { return ''; } })());
+/** ada pesanan hari ini yang belum dilihat pemain (titik di tombol Kedai & tab Pesanan) */
+export const pesananBaru = () => (G.me?.kedai?.pesanan ?? 0) > 0 && seenDay !== kedaiDay(serverNow());
+export function pesananDilihat() {
+  const d = kedaiDay(serverNow());
+  if (seenDay === d) return;
+  seenDay = d;
+  try { localStorage.setItem(SEEN, d); } catch { /* tidak apa */ }
+}
+
+function takePesanan(r: any) {
+  KD.pesanan = { on: r.on !== false, list: r.pesanan ?? [], akrab: r.akrab ?? {} };
+  if (r.rahasia) KD.rahasia = r.rahasia;
+  if (G.me?.kedai) G.me.kedai.pesanan = KD.pesanan.list.filter((p) => !p.done).length;
+}
+export async function loadPesanan() {
+  try {
+    const r: any = await api.get('/api/pesanan');
+    takePesanan(r);
+    if (r.serverNow) G.offset = r.serverNow - Date.now();
+  } catch (e) { fail(e); }
+}
+export async function antarPesanan(slot: number) {
+  const r: any = await run(() => api.post('/api/pesanan/antar', { slot, requestId: rid() }));
+  if (!r) return null;
+  takePesanan({ ...r, on: true });
+  sfx.coin(); fx('coins');
+  const w = WARGA_BY_ID[r.npc];
+  toast(`${w?.name ?? 'Warga'}: "${w?.terima ?? 'Terima kasih!'}" +${r.coin} koin`, 'good');
+  if (r.naik) { KD.akrabNaik = r.naik; sfx.level(); fx('hearts'); }
+  return r;
+}
+/** nama tahap keakraban */
+export const akrabNama = (tier: number) => AKRAB_NAMA[Math.max(0, Math.min(AKRAB_NAMA.length - 1, tier))];

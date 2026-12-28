@@ -139,7 +139,7 @@ try {
     m = await me(A);
     check(m.wallet.coin - c0 >= 26 && m.kedai.till < 26, `${tag}: koin bertambah ${m.wallet.coin - c0} dari laci`);
     /* ---------- 6. Buku Resep ---------- */
-    await p.locator('.sheet .seg button', { hasText: 'Buku Resep' }).click(); await W(400);
+    await p.locator('.sheet .seg button[aria-label="Buku Resep"]').click(); await W(400);
     check(new RegExp(`2/${dishes.length} masakan`).test(await p.locator('.sheet .body').innerText()) && (await p.locator('.sheet .buku .k').count()) === dishes.length, `${tag}: Buku Resep 2/${dishes.length}`);
     check((await p.locator('.sheet .buku .k.kunci', { hasText: '???' }).count()) === dishes.length - open1, `${tag}: masakan terkunci tampil "???"`);
     await shot(A, `06-buku-${tag}`);

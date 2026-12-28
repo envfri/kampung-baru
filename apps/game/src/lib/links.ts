@@ -34,6 +34,8 @@ export function openLink(url: string) {
     case 'kado': G.view = 'home'; G.sheet = 'kado'; break;
     // Dapur & Kedai-ku (notifikasi stok habis / teman jajan, lencana)
     case 'kedai': G.view = 'home'; G.sheet = 'kedai'; break;
+    // Pesanan Warga (pengumuman, lencana): panel Kedai-ku langsung di tab Pesanan
+    case 'pesanan': G.view = 'home'; G.sheetArg = { tab: 'pesanan' }; G.sheet = 'kedai'; break;
     // kerja sambilan: pulang bawa amplop → rumah (kartu Terima gaji); sedang kerja → peta; selain itu jalan ke Papan Lowongan
     case 'kerja':
       if (gajiWaiting()) G.view = 'home';

@@ -1,18 +1,21 @@
 <script lang="ts">
-  // Kedai-ku: rak & laci gerobak (tab Kedai), memasak (tab Dapur), dan Buku Resep.
+  // Kedai-ku: rak & laci gerobak (tab Kedai), memasak (tab Dapur), Pesanan Warga (tab Pesanan), dan Buku Resep.
   // Pembeli dihitung server; panel memuat ulang sendiri saat pembeli berikutnya datang selama panel terbuka.
   import { onMount } from 'svelte';
   import Sheet from '../components/Sheet.svelte';
-  import { itemIcon, gerobakSVG, isGrup, BAHAN_GRUP, punyaBahan, maksPorsi, wibJam, KEDAI_TAHAP_NAMA, kedaiTahap } from '@kb/shared';
+  import { itemIcon, gerobakSVG, petSVG, isGrup, BAHAN_GRUP, punyaBahan, maksPorsi, wibJam, KEDAI_TAHAP_NAMA, kedaiTahap, WARGA, WARGA_BY_ID, AKRAB_NAMA, AKRAB_RESEP, pesananTeks, wargaWear, type Warga } from '@kb/shared';
   import { G, items, goTo, fmt, serverNow } from '../lib/game.svelte';
-  import { KD, loadKedai, masakan, masak, isiRak, tarikRak, ambilLaci } from '../lib/kedai.svelte';
-  import { COIN } from '../lib/icons';
+  import { KD, loadKedai, masakan, masak, isiRak, tarikRak, ambilLaci, loadPesanan, antarPesanan, pesananBaru, pesananDilihat, resepTerbuka, akrabNama } from '../lib/kedai.svelte';
+  import { COIN, PEARL } from '../lib/icons';
   import { sfx } from '../lib/sfx';
 
   onMount(() => {
     if (G.sheetArg?.tab) KD.tab = G.sheetArg.tab;
+    // dibuka dari toko lewat "Masak dulu": resepnya sudah disorot, gulir ke sana
+    if (KD.sorot) { const d = KD.sorot; setTimeout(() => document.querySelector(`.r[data-dish="${d}"]`)?.scrollIntoView({ block: 'center' }), 500); setTimeout(() => { if (KD.sorot === d) KD.sorot = null; }, 3200); }
     if (!buka) return;
     loadKedai();
+    loadPesanan();
     // pembeli datang selagi panel terbuka: muat ulang beberapa detik sesudah waktunya
     const t = setInterval(() => { const n = KD.view?.nextSaleAt; if (n && serverNow() > n + 2500 && !G.busy) loadKedai(); }, 5000);
     return () => clearInterval(t);
@@ -54,11 +57,28 @@
     const r = await masak(m.item.id, qty(m));
     if (r) porsi[m.item.id] = 1;
   }
-  const terbuka = $derived(all.filter((m) => m.resep.lv <= (v?.level ?? 1)));
-  const terkunci = $derived(all.filter((m) => m.resep.lv > (v?.level ?? 1)));
+  // resep rahasia yang belum diajarkan tidak tampil di Dapur (ada di kartu warga & Buku Resep)
+  const terbuka = $derived(all.filter((m) => resepTerbuka(m.resep, v?.level ?? 1)));
+  const terkunci = $derived(all.filter((m) => !m.resep.rahasia && m.resep.lv > (v?.level ?? 1)));
   /** ada resep terbuka yang hanya kurang bahan Pasar → tawarkan jalan ke Pasar */
   const kurangPasar = $derived(terbuka.some((m) => m.resep.bahan.some(([id, n]: [string, number]) => !isGrup(id) && items().get(id)?.shop === 'pasar' && (inv[id] ?? 0) < n)));
   const efek = (it: any) => Object.entries(it.data?.effects ?? {}).map(([k, n]) => `+${n} ${k[0].toUpperCase()}${k.slice(1)}`).join(' · ');
+
+  /* ---------------- tab Pesanan ---------------- */
+  const ps = $derived(KD.pesanan);
+  const sisaPesanan = $derived((ps?.list ?? []).filter((p) => !p.done).length);
+  $effect(() => { if (KD.tab === 'pesanan' && ps) pesananDilihat(); });
+  const ava = (w: Warga) => petSVG(w.look as any, wargaWear(w, (id) => items().get(id) as any));
+  /** kartu warga yang sedang dibuka (cerita & resep rahasianya) */
+  let wargaBuka = $state<string | null>(null);
+  const rahasiaOf = (npc: string) => all.filter((m) => m.resep.rahasia === npc);
+  /** "Masak dulu": pindah ke Dapur dan sorot resepnya */
+  function keDapur(dish: string) {
+    sfx.tap(); KD.sorot = dish; KD.tab = 'dapur';
+    setTimeout(() => document.querySelector(`.r[data-dish="${dish}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    setTimeout(() => { if (KD.sorot === dish) KD.sorot = null; }, 2600);
+  }
+  const naikW = $derived(KD.akrabNaik ? WARGA_BY_ID[KD.akrabNaik.npc] : null);
 </script>
 
 <Sheet title="Kedai-ku">
@@ -73,8 +93,30 @@
     <div class="seg" role="tablist">
       <button role="tab" aria-selected={KD.tab === 'kedai'} class:on={KD.tab === 'kedai'} onclick={() => (KD.tab = 'kedai')}>Kedai {#if v.till > 0}<i>{@html COIN}{fmt(v.till)}</i>{/if}</button>
       <button role="tab" aria-selected={KD.tab === 'dapur'} class:on={KD.tab === 'dapur'} onclick={() => (KD.tab = 'dapur')}>Dapur</button>
-      <button role="tab" aria-selected={KD.tab === 'buku'} class:on={KD.tab === 'buku'} onclick={() => (KD.tab = 'buku')}>Buku Resep</button>
+      <button role="tab" aria-selected={KD.tab === 'pesanan'} class:on={KD.tab === 'pesanan'} onclick={() => (KD.tab = 'pesanan')} aria-label={sisaPesanan ? `Pesanan, ${sisaPesanan} menunggu` : 'Pesanan'}>Pesanan{#if sisaPesanan}<u class:baru={pesananBaru()}>{sisaPesanan}</u>{/if}</button>
+      <button role="tab" aria-selected={KD.tab === 'buku'} class:on={KD.tab === 'buku'} onclick={() => (KD.tab = 'buku')} aria-label="Buku Resep">Resep</button>
     </div>
+
+    {#if KD.akrabNaik && naikW}
+      {@const n = KD.akrabNaik}
+      <div class="naik akrab" role="status">
+        <span class="ava besar">{@html ava(naikW)}</span>
+        <div>
+          <b>Kamu sekarang {AKRAB_NAMA[n.tier]} dengan {naikW.name}!</b>
+          {#each n.cerita as c, i (i)}<p class="cerita">{c}</p>{/each}
+          {#if n.coin}<p class="dapat">{@html COIN} +{n.coin} koin tanda terima kasih</p>{/if}
+          {#if n.pearl}<p class="dapat">{@html PEARL} +{n.pearl} Mutiara dari sahabat barumu</p>{/if}
+          {#each n.resep as id (id)}
+            {@const it = items().get(id)}
+            {#if it}<p class="dapat"><span class="mi">{@html itemIcon(it)}</span><span>Resep rahasia terbuka: {it.name}</span></p>{/if}
+          {/each}
+          <div class="acts2">
+            {#if n.resep.length}<button class="btn sm hot" onclick={() => { const d = n.resep[0]; KD.akrabNaik = null; keDapur(d); }}>Lihat resepnya</button>{/if}
+            <button class="btn sm" onclick={() => (KD.akrabNaik = null)}>Tutup</button>
+          </div>
+        </div>
+      </div>
+    {/if}
 
     {#if KD.naik}
       <div class="naik" role="status">
@@ -150,10 +192,11 @@
       <div class="resep">
         {#each terbuka as m (m.item.id)}
           {@const n = bisa(m)}
-          <div class="r" class:bisa={n > 0}>
+          <div class="r" class:bisa={n > 0} class:sorot={KD.sorot === m.item.id} data-dish={m.item.id}>
             <span class="ic">{@html itemIcon(m.item)}</span>
             <div class="t">
               <b>{m.item.name} <span class="harga" title="Harga jual di kedai">{@html COIN}{m.resep.harga}</span></b>
+              {#if m.resep.rahasia}<span class="rhs">Resep rahasia {WARGA_BY_ID[m.resep.rahasia]?.name ?? 'warga'}</span>{/if}
               <small>{efek(m.item)}</small>
               <div class="bahan">
                 {#each m.resep.bahan as [id, need] (id)}
@@ -178,15 +221,92 @@
         {/each}
       </div>
 
+    {:else if KD.tab === 'pesanan'}
+      {#if !ps}<p class="muted">Memuat…</p>
+      {:else}
+        {#if !ps.on}
+          <p class="hint">Warga sedang tidak menitip pesanan. Keakraban dan resep rahasiamu tetap tersimpan.</p>
+        {:else}
+          <p class="hint">Warga menitip pesanan tiap hari. Antar masakannya dari Tas: bayarannya lebih dari harga kedai, dan kalian jadi makin akrab.</p>
+          <div class="pes">
+            {#each ps.list as p (p.slot)}
+              {@const w = WARGA_BY_ID[p.npc]}
+              {@const it = items().get(p.dish)}
+              {@const punya = inv[p.dish] ?? 0}
+              {#if w}
+                <div class="p" class:done={p.done}>
+                  <span class="ava">{@html ava(w)}</span>
+                  <div class="t">
+                    <b>{w.name}</b>
+                    <p class="ucap">{p.done ? w.terima : pesananTeks(p.npc, p.line, p.qty, it?.name ?? 'masakan')}</p>
+                    <div class="minta">
+                      <span class="mi">{@html it ? itemIcon(it) : ''}</span>
+                      <span class="apa">{p.qty}× {it?.name ?? p.dish}{#if !p.done}<small class:kurang={punya < p.qty}>di Tas: {punya}</small>{/if}</span>
+                    </div>
+                  </div>
+                  <div class="go">
+                    <span class="harga upah" title="Bayaran" aria-label="Bayaran {p.coin} koin">{@html COIN}{fmt(p.coin)}</span>
+                    {#if p.done}<span class="beres">Sudah diantar</span>
+                    {:else if punya >= p.qty}<button class="btn sm hot" disabled={G.busy} onclick={() => antarPesanan(p.slot)}>Antar</button>
+                    {:else}<button class="btn sm" onclick={() => keDapur(p.dish)}>Masak dulu</button>{/if}
+                  </div>
+                </div>
+              {/if}
+            {/each}
+          </div>
+          <p class="hint">{ps.list.length && !sisaPesanan ? 'Semua pesanan hari ini sudah diantar. ' : ''}Pesanan baru datang tiap pukul 06.00 WIB.</p>
+        {/if}
+
+        <h3 class="sub">Warga kampung</h3>
+        <div class="warga">
+          {#each WARGA as w (w.id)}
+            {@const a = ps.akrab[w.id] ?? { orders: 0, tier: 0, next: null, pct: 0 }}
+            {@const buka1 = wargaBuka === w.id}
+            <div class="w" class:buka={buka1}>
+              <button class="wk" onclick={() => { sfx.tap(); wargaBuka = buka1 ? null : w.id; }} aria-expanded={buka1}>
+                <span class="ava">{@html ava(w)}</span>
+                <span class="t">
+                  <b>{w.name} <i class="tier t{a.tier}">{akrabNama(a.tier)}</i></b>
+                  <small>{w.peran}</small>
+                  {#if a.next !== null}
+                    <span class="bar" role="progressbar" aria-valuenow={a.pct} aria-valuemin="0" aria-valuemax="100" aria-label="Menuju {akrabNama(a.tier + 1)}"><i style="width:{a.pct}%"></i></span>
+                    <small>{a.orders}/{a.next} pesanan menuju {akrabNama(a.tier + 1)}</small>
+                  {:else}<small>{fmt(a.orders)} pesanan terantar</small>{/if}
+                </span>
+                <span class="panah" aria-hidden="true">{buka1 ? '▴' : '▾'}</span>
+              </button>
+              {#if buka1}
+                <div class="isi">
+                  {#each rahasiaOf(w.id) as m (m.item.id)}
+                    <div class="rr" class:kunci={a.tier < AKRAB_RESEP}>
+                      <span class="mi b">{@html itemIcon(m.item)}</span>
+                      {#if a.tier >= AKRAB_RESEP}<span>Resep rahasia: <b>{m.item.name}</b></span>
+                        <button class="btn sm" onclick={() => keDapur(m.item.id)}>Masak</button>
+                      {:else}<span>Resep rahasia diajarkan saat kalian <b>{akrabNama(AKRAB_RESEP)}</b>.</span>{/if}
+                    </div>
+                  {/each}
+                  {#each w.cerita as c, i (i)}
+                    {#if a.tier > i}<p class="cerita">{c}</p>
+                    {:else}<p class="cerita kunci">Cerita ke-{i + 1} terbuka saat kalian {akrabNama(i + 1)}.</p>{/if}
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+
     {:else}
       <p class="hint">{Object.keys(KD.resep).length}/{all.length} masakan pernah kamu masak.</p>
       <div class="buku">
         {#each all as m (m.item.id)}
           {@const c = KD.resep[m.item.id] ?? 0}
-          <div class="k" class:belum={!c} class:kunci={m.resep.lv > v.level}>
+          {@const rhs = !!m.resep.rahasia && !KD.rahasia.includes(m.resep.rahasia)}
+          {@const lvk = m.resep.lv > v.level}
+          <div class="k" class:belum={!c} class:kunci={lvk || rhs}>
             <span class="ic">{@html itemIcon(m.item)}</span>
-            <b>{m.resep.lv > v.level && !c ? '???' : m.item.name}</b>
-            <small>{c ? `Dimasak ${fmt(c)}×` : m.resep.lv > v.level ? `${KEDAI_TAHAP_NAMA[kedaiTahap(m.resep.lv) - 1]} · tingkat ${m.resep.lv}` : 'Belum dimasak'}</small>
+            <b>{(lvk || rhs) && !c ? '???' : m.item.name}</b>
+            <small>{c ? `Dimasak ${fmt(c)}×` : rhs ? `Resep rahasia ${WARGA_BY_ID[m.resep.rahasia ?? '']?.name ?? 'warga'}` : lvk ? `${KEDAI_TAHAP_NAMA[kedaiTahap(m.resep.lv) - 1]} · tingkat ${m.resep.lv}` : 'Belum dimasak'}</small>
           </div>
         {/each}
       </div>
@@ -201,6 +321,8 @@
   .seg button.on { background: var(--coin); }
   .seg i { font-style: normal; display: inline-flex; align-items: center; gap: 2px; background: #FFFDF7; border: 1.5px solid var(--ink); border-radius: 9px; padding: 0 5px; font-size: 12px; }
   .seg i :global(svg) { width: 13px; height: 13px; }
+  .seg u { text-decoration: none; min-width: 18px; height: 18px; display: inline-grid; place-items: center; background: #FFFDF7; border: 1.5px solid var(--ink); border-radius: 9px; padding: 0 4px; font-size: 11.5px; line-height: 1; }
+  .seg u.baru { background: #E0583F; color: #FFFDF7; }
   .kunci-info { display: flex; gap: 10px; align-items: center; background: var(--tint); border: 2px solid var(--ink); border-radius: 14px; padding: 10px; }
   .kunci-info p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
   .hint { font-size: 13.5px; font-weight: 600; color: var(--muted); margin: 8px 0; line-height: 1.3; }
@@ -266,8 +388,58 @@
   .k.belum .ic :global(svg) { filter: grayscale(1) opacity(.55); }
   .k.kunci { border-style: dashed; }
   .k.kunci.belum .ic :global(svg) { filter: brightness(0) opacity(.28); }
+  .r.sorot { background: #FFF4D6; box-shadow: 0 0 0 3px var(--coin); }
+  .rhs { align-self: flex-start; font-size: 11.5px; font-weight: 800; background: #EADDF7; border: 1.5px solid var(--ink); border-radius: 9px; padding: 0 6px; line-height: 1.5; }
+  /* Pesanan Warga */
+  .ava { flex: none; width: 52px; height: 54px; border-radius: 14px; border: 2px solid var(--ink); background: #E5F2EC; overflow: hidden; }
+  .ava :global(svg) { width: 100%; height: 100%; display: block; }
+  .ava.besar { width: 68px; height: 72px; border-radius: 16px; }
+  .pes { display: flex; flex-direction: column; gap: 8px; }
+  .p { display: flex; gap: 8px; align-items: center; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); padding: 8px; }
+  .p .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .p .t > b { font-size: 14.5px; line-height: 1.1; }
+  .ucap { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--muted); }
+  .minta { display: flex; align-items: center; gap: 6px; }
+  .minta .mi { flex: none; width: 28px; height: 28px; }
+  .minta .mi :global(svg) { width: 28px; height: 28px; }
+  .apa { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 800; line-height: 1.15; display: inline-flex; align-items: baseline; column-gap: 6px; flex-wrap: wrap; }
+  .apa small { font-size: 12px; font-weight: 700; color: #1E7A4C; }
+  .apa small.kurang { color: #A93A27; }
+  .harga.upah { background: #E3F6E6; margin-left: 0; font-size: 13px; }
+  .p.done { background: transparent; border-style: dashed; }
+  .p.done .ava, .p.done .minta { opacity: .6; }
+  .beres { font-size: 12.5px; font-weight: 800; color: #1E7A4C; text-align: center; max-width: 76px; line-height: 1.15; }
+  .sub { font-size: 15px; margin: 14px 0 6px; }
+  .warga { display: flex; flex-direction: column; gap: 6px; }
+  .w { border: 2px solid var(--ink); border-radius: 14px; background: var(--card); overflow: hidden; }
+  .wk { display: flex; gap: 8px; align-items: center; width: 100%; border: 0; background: none; padding: 7px 8px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .wk .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wk .t > b { font-size: 14.5px; line-height: 1.15; }
+  .wk small { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.2; }
+  .wk .bar { display: block; height: 8px; }
+  .tier { font-style: normal; font-size: 11.5px; font-weight: 800; border: 1.5px solid var(--ink); border-radius: 9px; padding: 0 6px; margin-left: 3px; background: var(--paper); white-space: nowrap; vertical-align: 1px; }
+  .tier.t1 { background: #E3F6E6; } .tier.t2 { background: #FFF4D6; } .tier.t3 { background: #F9D5DC; }
+  .panah { flex: none; font-size: 13px; color: var(--muted); }
+  .isi { border-top: 2px dashed var(--ink); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--tint); }
+  .cerita { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .cerita.kunci { color: var(--muted); font-style: italic; }
+  .rr { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .rr > span:nth-child(2) { flex: 1; min-width: 0; }
+  .mi.b { width: 38px; height: 38px; flex: none; background: var(--card); border: 1.5px solid var(--ink); border-radius: 9px; }
+  .mi.b :global(svg) { width: 32px; height: 32px; }
+  .rr.kunci .mi :global(svg) { filter: brightness(0) opacity(.28); }
+  .naik.akrab { background: #FFF1F3; align-items: flex-start; }
+  .naik.akrab .cerita { margin: 4px 0; }
+  .dapat { display: flex; align-items: center; gap: 5px; font-weight: 800 !important; }
+  .dapat :global(svg) { width: 18px; height: 18px; flex: none; }
+  .acts2 { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
   /* HP kecil: tombol Masak turun ke baris sendiri supaya nama & bahan tidak terjepit */
   @media (max-width: 370px) {
+    .seg button { font-size: 13px; padding: 0 3px; gap: 3px; }
+    .p { display: grid; grid-template-columns: 46px 1fr; align-items: start; }
+    .p .ava { width: 46px; height: 48px; }
+    .p .go { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; }
+    .beres { max-width: none; }
     .r { display: grid; grid-template-columns: 46px 1fr; align-items: start; }
     .r .ic { width: 46px; height: 46px; } .r .ic :global(svg) { width: 40px; height: 40px; }
     .go { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
