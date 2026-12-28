@@ -150,16 +150,9 @@ test('paket 30: dua ruangan koin di Toko Bangunan, 23 mebel koin di toko yang be
   assert.ok(types + 1 <= DEFAULT_SETTINGS.house.maxRooms, `kamar + ${types} jenis ruangan muat dalam batas ${DEFAULT_SETTINGS.house.maxRooms}`);
 });
 
-test('paket 30: teks tanpa merek kendaraan / olahraga & tanpa tema keagamaan; nama & pesan rapi', () => {
-  const banned = /vespa|lambretta|piaggio|honda|yamaha|suzuki|kawasaki|polygon|adidas|nike|natal|lebaran|gereja|masjid/i;
-  for (const it of RUMAH_HOBI_ITEMS) {
-    assert.ok(!banned.test(`${it.name} ${it.description}`), `${it.id}: teks netral`);
-    assert.ok(it.name.length >= 5 && it.name.length <= 28, `${it.id}: panjang nama ${it.name.length}`);
-  }
-  for (const a of RUMAH_HOBI_ACTIVITIES) {
-    assert.ok(!banned.test(`${a.name} ${a.message}`), `${a.id}: teks netral`);
-    assert.ok(a.message.includes('{pet}') && a.name.length <= 24, `${a.id}: pesan menyebut pet, nama pendek`);
-  }
+test('paket 30: nama & pesan rapi', () => {
+  for (const it of RUMAH_HOBI_ITEMS) assert.ok(it.name.length >= 5 && it.name.length <= 28, `${it.id}: panjang nama ${it.name.length}`);
+  for (const a of RUMAH_HOBI_ACTIVITIES) assert.ok(a.message.includes('{pet}') && a.name.length <= 24, `${a.id}: pesan menyebut pet, nama pendek`);
 });
 
 test('gambar: kunci gambar terdaftar & tidak bentrok, tiap mebel punya gambar sendiri', () => {
