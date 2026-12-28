@@ -334,7 +334,8 @@
     // kado ditumpuk di bawah pohon kado di dalam ruangan (bila ada); cemara pekarangan tinggal hiasan
     const yk = pohonSpot ? 0 : yardKado;
     const kd = yardKedai;
-    const k = `${plan.sig}|${sky === 'malam'}|${yardTree}|${yk}|${kd ? `${kd.tahap}:${kd.stok > 0 ? 1 : 0}` : ''}`;
+    // (gambar gerobak berubah menurut tahap & banyaknya stok: kosong, 1–3, 4–9, 10+)
+    const k = `${plan.sig}|${sky === 'malam'}|${yardTree}|${yk}|${kd ? `${kd.tahap}:${kd.stok <= 0 ? 0 : kd.stok <= 3 ? 1 : kd.stok <= 9 ? 2 : 3}` : ''}`;
     if (k !== yardKey) { yardKey = k; yardStr = houseYardSVG(plan, sky === 'malam', yardTree || kd ? { tree: yardTree, kado: yk, ...(kd ? { kedai: kd } : {}) } : undefined); }
     return yardStr;
   });

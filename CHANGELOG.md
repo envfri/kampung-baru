@@ -4,6 +4,26 @@ Semua perubahan BUPI. Versi mengikuti [semver](https://semver.org/lang/id/): fit
 
 > Berkas ini dibuat dari `packages/shared/src/changelog.ts` dengan `npm run changelog`. Jangan diedit langsung.
 
+## 0.54.0 · 2026-12-28 · Dapur & Kedai-ku
+
+_Masak hasil kebun dan ikan jadi 22 masakan Nusantara, lalu jual di gerobak depan rumahmu. Warga membeli juga saat kamu pergi, dan gerobakmu bisa naik jadi kedai._
+
+### Baru
+
+- Dapur: masak 22 masakan Nusantara dari hasil kebun, ikan kolam, dan bahan dasar dari Pasar, mulai Tumis Kangkung dan Jagung Rebus sampai Kolak Labu, Pindang Ikan, dan Tumpeng Kampung. Bahannya diambil dari Tas dan masakannya langsung jadi; bisa beberapa porsi sekaligus. Resep ikan menerima ikan apa saja dari tingkat yang sama. _(pemain)_
+- Kedai-ku: gerobak di pekaranganmu. Taruh masakan di rak, lalu warga membeli satu porsi tiap 10 menit, juga saat kamu tidak membuka game. Uangnya menumpuk di laci; ketuk Ambil untuk memasukkannya ke dompet. Pembeli per hari terbatas dan datang lagi tiap pukul 06.00 WIB. _(pemain)_
+- Kedai naik tingkat dari jumlah porsi terjual (30, 100, 250, 500): rak bertambah dari 3 sampai 6, isi rak dari 4 sampai 8 porsi, pembeli dari 16 sampai 32 orang sehari, dan resep baru terbuka di tiap tingkat. Gerobak Dorong berubah jadi Gerobak Beratap di tingkat 3 dan Kedai Kecil di tingkat 5. _(pemain)_
+- Jajan di kedai teman: saat berkunjung, ketuk Jajan untuk membeli satu porsi per kedai per hari. Masakannya masuk Tas-mu, temanmu mendapat koin dan tip. _(pemain)_
+- Masakanmu juga bisa dimakan pet, dengan rasa kenyang dan ceria yang lebih besar daripada jajanan Pasar. _(pemain)_
+- Bahan dasar baru di Pasar Pagi: Beras, Telur Ayam, Tepung Terigu, Santan Kelapa, Gula Aren, dan Bumbu Dapur. _(pemain)_
+- Buku Resep mencatat masakan yang pernah kamu masak, dan ada 6 lencana baru: Juru Masak, Koki Andalan, Buka Lapak, Juragan Kedai, Langganan Setia, dan Punya Kedai Sendiri. _(pemain)_
+- Notifikasi saat kedaimu kehabisan stok dan saat teman jajan di kedaimu. Dapur & Kedai-ku terbuka mulai pet Lv 3. _(pemain)_
+
+### Perubahan
+
+- Admin: Pengaturan › kedai (level buka, jeda pembeli, ambang tingkat, rak / isi rak / pembeli per tingkat, jajan & tip, XP masak). Item › Makanan punya isian Resep Dapur (bahan per baris, harga jual di kedai, tingkat kedai), jadi masakan baru bisa ditambah tanpa rilis. Pusat notifikasi: "Kedai-ku kehabisan stok" & "Teman jajan di kedaimu". Pengumuman "Baru: Dapur & Kedai-ku!" dipasang sekali saat paket terpasang (14 hari, bisa diubah/dihapus); tujuan tombol pengumuman baru: Buka Kedai-ku.
+- Teknis: shared dapur.ts (resep, kelompok ikan, simulasi pembeli deterministik dengan batas harian & hari kedai 06.00 WIB) & art-dapur.ts (28 ikon, gerobak 3 tahap); migrasi 038_kedai.sql (kedai, resep_log, kedai_jajan); lib/kedai.ts & routes/kedai.ts (/api/kedai, /api/dapur/masak, /api/kedai/stok|tarik|ambil|of/:id|jajan); paket konten 32 (seed-dapur.ts, pack_dapur32): 28 item & 6 lencana; peristiwa tugas masak, kedai_jual, kedai_naik, jajan; pekerja latar mengirim notifikasi stok habis. Harga kedai ≈ 1,3 × nilai bahan + 12; harga jual kembali di Pasar selalu di bawah nilai bahan. Uji baru: dapur.test.ts, dapur-art.test.ts, e2e-kedai. Uji Panen Buah tidak lagi gagal acak.
+
 ## 0.53.0 · 2026-12-28 · Rumah Besar: 6 ruangan & 88 barang koin baru
 
 _Enam ruangan baru yang dibeli dengan koin, puluhan perabot untuk teras, taman, ruang makan, ruang belajar, ruang olahraga dan garasi, serta 16 pakaian baru di Butik. Rumahmu kini bisa sampai 18 ruangan._
@@ -23,6 +43,8 @@ _Enam ruangan baru yang dibeli dengan koin, puluhan perabot untuk teras, taman, 
 - Atur denah lebih rapi untuk rumah besar: di layar HP, label nama ruangan tidak lagi saling menutupi. Ruangan lain bisa dipilih lewat deretan nama di kartu Atur denah atau dengan memperbesar tampilan. _(pemain)_
 - Admin: batas rumah bawaan naik 12 → 18 ruangan (Pengaturan › house.maxRooms; angka yang sudah Anda ubah sendiri tidak disentuh). Pengumuman "Rumah makin besar: 6 ruangan baru!" dengan tombol Ke Toko Bangunan dipasang sekali saat paket terpasang dan tampil 14 hari (bisa diubah/dihapus). Tujuan tombol pengumuman baru: Toko Bangunan, Toko Mebel, Butik. Semua harga ruangan & barang bisa diubah di menu Item.
 - Teknis: paket konten 28 (seed-rumah-luar, pack_rumahluar28), 29 (seed-rumah-dalam, pack_rumahdalam29), 30 (seed-rumah-hobi, pack_rumahhobi30), 31 (seed-busana, pack_busana31): 108 item (6 ruangan, 88 barang koin yang dijual, 14 barang khusus ruangan) dan 62 aktivitas mebel; gambar di art-rumah-luar/-dalam/-hobi & art-busana. Migrasi 037_rumah_18_ruangan.sql. Ikon ruangan luar bertema memakai registerRoomLooks. seedKabarRilis (pengumuman rilis sekali, setelah barangnya ada). Uji baru: rumah-luar/-dalam/-hobi, busana, rumah-besar (gabungan); e2e-rumah-luar/-dalam/-hobi, e2e-busana. Uji Kolam Pancing & e2e kamar mandi 2 tidak lagi bergantung tanggal/promo.
+
+Commit: [`14e9278`](https://github.com/envfri/kampung-baru/commit/14e9278), [`fe7750c`](https://github.com/envfri/kampung-baru/commit/fe7750c)
 
 ## 0.52.0 · 2026-12-18 · Kampung Berhias Natal & Tahun Baru
 
