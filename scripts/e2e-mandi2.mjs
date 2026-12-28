@@ -3,7 +3,7 @@
 // (diberi admin); pasang lewat Atur (Tas › Pasang) & API; pakai aktivitas dengan tiga animasi baru (gayung, shower,
 // kering) — kelas pose terpasang, properti dibawa, animasinya berjalan, dan diam dengan prefers-reduced-motion; beli
 // ruangan Mutiara lewat kartu toko: toast bonus, mebel khas + dinding + lantai masuk Tas, mebel khas dipasang & dipakai
-// (semua enam ruangan); rumah 12 ruangan tampil (Rumahku 12/12, lihat seluruh rumah, Atur denah 12 ruangan).
+// (semua enam ruangan); rumah 12 ruangan tampil (Rumahku 12/batas, lihat seluruh rumah, Atur denah 12 ruangan).
 // Tidak ada galat halaman / 5xx.
 // Jalankan server dulu dengan admin (ADMIN_EMAIL & ADMIN_PASSWORD), lalu: BASE_URL=http://localhost:8787 npm run test:e2e:mandi2
 import { mkdirSync } from 'node:fs';
@@ -104,7 +104,9 @@ async function checkShop(pl, shop, tag, shot) {
   const since = Math.max(0, ...mine.map((i) => Number(i.new_until ?? 0)));
   const newer = cat.items.filter((i) => i.shop === shop && !NEW[shop].includes(i.name) && Number(i.new_until ?? 0) > since).length;
   const top = (await cardNames(pl.p)).slice(0, NEW[shop].length + newer);
-  check(NEW[shop].every((n) => top.includes(n)), `${tag}: ${NEW[shop].length} barang baru di urutan paling atas ${shop}${newer ? ` (sesudah ${newer} barang paket yang lebih baru)` : ''} (${top.slice(0, 3).join(', ')}, …)`);
+  // urutan "barang baru di atas" hanya berlaku selama barang paket ini masih berlabel Baru (14 hari sejak dipasang di server ini)
+  if (since > Date.now()) check(NEW[shop].every((n) => top.includes(n)), `${tag}: ${NEW[shop].length} barang baru di urutan paling atas ${shop}${newer ? ` (sesudah ${newer} barang paket yang lebih baru)` : ''} (${top.slice(0, 3).join(', ')}, …)`);
+  else { const all = await cardNames(pl.p); check(NEW[shop].every((n) => all.includes(n)), `${tag}: ${NEW[shop].length} barang paket ini ada di ${shop} (sudah tidak berlabel Baru di server ini)`); }
   const names = await cardNames(pl.p);
   const missing = NEW[shop].filter((n) => !names.includes(n));
   check(!missing.length, `${tag}: ${NEW[shop].length} barang baru tampil di ${shop}${missing.length ? ` (tidak ada: ${missing.join(', ')})` : ''}`);
@@ -130,11 +132,13 @@ async function buyCard(pl, name) {
   const c = card(pl.p, name);
   await c.scrollIntoViewIfNeeded();
   const btn = c.locator('.acts .btn').last();
+  // harga yang tertulis di tombol (bisa lebih murah dari harga dasar saat ada promo Mutiara, mis. Diskon Akhir Tahun)
+  const shown = Number(((await btn.innerText()).replace(/\./g, '').match(/\d+/) ?? ['NaN'])[0]);
   await btn.click(); await W(300);
   if (/Yakin/.test(await btn.innerText())) await btn.click();
   await W(1400);
   const me = await meOf(pl);
-  return { coin: before.coin - me.wallet.coin, pearl: before.pearl - me.wallet.pearl, me };
+  return { coin: before.coin - me.wallet.coin, pearl: before.pearl - me.wallet.pearl, shown, me };
 }
 async function buyApi(pl, ids) { for (const id of ids) { const it = byId[id]; check((await pl.ctx.request.post(BASE + '/api/shop/buy', { data: { itemId: id, currency: it.price_coin > 0 ? 'coin' : 'pearl' } })).ok(), `${pl.name}: beli ${id} (API)`); } }
 /** pasang susunan di ruangan (API) */
@@ -258,17 +262,17 @@ check(r.coin === 70 && (r.me.inventory?.['fl-batukalikecil'] ?? 0) === 1, `beli 
 await walkTo(A, 'mutiara');
 await checkShop(A, 'mutiara', '390', 'mutiara-mandi-390.png');
 r = await buyCard(A, 'Bak Mandi Kaki Kucing');
-check(r.pearl === 12 && (r.me.inventory?.['bak-kaki-kucing'] ?? 0) === 1, `beli Bak Mandi Kaki Kucing dengan Mutiara (−${r.pearl})`);
+check(r.pearl === r.shown && r.pearl > 0 && r.pearl <= 12 && (r.me.inventory?.['bak-kaki-kucing'] ?? 0) === 1, `beli Bak Mandi Kaki Kucing dengan Mutiara (−${r.pearl})`);
 await A.p.locator('.shop .tabbar button', { hasText: 'Ruangan' }).first().click(); await W(300);
 r = await buyCard(A, 'Ruang Main Anak');
 let t = await waitToast(A.p, /Kolam Bola/);
-check(r.pearl === 12 && /Ruang Main Anak sudah dibangun/.test(t) && /Kolam Bola \+ dinding & lantai khusus sudah masuk Tas/.test(t), `beli Ruang Main Anak (−${r.pearl} Mutiara), toast bonus ("${t}")`);
+check(r.pearl === r.shown && r.pearl > 0 && r.pearl <= 12 && /Ruang Main Anak sudah dibangun/.test(t) && /Kolam Bola \+ dinding & lantai khusus sudah masuk Tas/.test(t), `beli Ruang Main Anak (−${r.pearl} Mutiara), toast bonus ("${t}")`);
 let main = r.me.rooms.find((x) => x.item === 'ruang-main');
 check(!!main && main.wall === 'wp-balonpastel' && main.floor === 'fl-puzzlebusa' && main.size === 5, `Ruang Main Anak dibangun 5×5 berdinding balon & berlantai puzzle (${main?.wall}, ${main?.floor})`);
 check(['kolam-bola', 'wp-balonpastel', 'fl-puzzlebusa'].every((id) => r.me.inventory?.[id] === 1), 'Kolam Bola, dinding & lantai khusus masuk Tas (×1)');
 check(await card(A.p, 'Ruang Main Anak').locator('.btn:has-text("Lihat")').count() === 1, 'kartu Ruang Main Anak: tombol Lihat (sudah punya)');
 r = await buyCard(A, 'Rumah Pohon');
-check(r.pearl === 15 && (r.me.inventory?.['ayunan-ban'] ?? 0) === 1 && r.me.rooms.some((x) => x.item === 'rumah-pohon'), `beli Rumah Pohon (−${r.pearl} Mutiara), Ayunan Ban di Tas`);
+check(r.pearl === r.shown && r.pearl > 0 && r.pearl <= 15 && (r.me.inventory?.['ayunan-ban'] ?? 0) === 1 && r.me.rooms.some((x) => x.item === 'rumah-pohon'), `beli Rumah Pohon (−${r.pearl} Mutiara), Ayunan Ban di Tas`);
 
 // kamar: tiga mebel kamar mandi baru (API), lantai & dinding baru; pakai gayung, shower, keringkan bulu
 let me = await meOf(A);
@@ -337,14 +341,14 @@ await checkShop(B, 'mutiara', '320', 'mutiara-mandi-320.png');
 await B.p.locator('.shop .tabbar button', { hasText: 'Ruangan' }).first().click(); await W(300);
 r = await buyCard(B, 'Studio Karaoke');
 t = await waitToast(B.p, /Mesin Karaoke/);
-check(r.pearl === 15 && (r.me.inventory?.['mesin-karaoke'] ?? 0) === 1, `HP 320: beli Studio Karaoke (−${r.pearl}), toast "${t}"`);
+check(r.pearl === r.shown && r.pearl > 0 && r.pearl <= 15 && (r.me.inventory?.['mesin-karaoke'] ?? 0) === 1, `HP 320: beli Studio Karaoke (−${r.pearl}), toast "${t}"`);
 
 /* ---------------- desktop 1366: dua toko ---------------- */
 const C = await mk('Gajah', [1366, 820], 3000, 40);
 await home(C);
 for (const shop of ['mebel', 'mutiara']) { await walkTo(C, shop); await checkShop(C, shop, '1366', `${shop === 'mebel' ? 'mebel' : 'mutiara'}-mandi-1366.png`); }
 r = await buyCard(C, 'Pancuran Gajah');
-check(r.pearl === 15 && (r.me.inventory?.['pancuran-gajah'] ?? 0) === 1, `desktop: beli Pancuran Gajah (−${r.pearl} Mutiara)`);
+check(r.pearl === r.shown && r.pearl > 0 && r.pearl <= 15 && (r.me.inventory?.['pancuran-gajah'] ?? 0) === 1, `desktop: beli Pancuran Gajah (−${r.pearl} Mutiara)`);
 const pg = await setLayout(C, null, [{ i: 'pancuran-gajah', x: 2, y: 1 }]);
 await home(C);
 await useActivity(C, pg.id, 0, 'Mandi di pancuran gajah', 'shower', 'gerak', 'desktop pancuran gajah', `${OUT}/pancuran-gajah.png`, { up: 120, toast: /gajah/ });
@@ -370,13 +374,14 @@ for (const [id, x] of Object.entries(ROOMS)) {
   const room = placed[id];
   await useActivity(D, room.id, 0, x.act, x.pose, 'gerak', `${x.name}: ${x.act}`, `${OUT}/${x.shot}`, { full: true, wait: x.pose === 'ayun' ? 300 : 700, toast: new RegExp(x.act.split(' ').slice(-1)[0], 'i') });
 }
-// Rumahku: 12/12, lihat seluruh rumah, Atur denah 12 ruangan (HP 390, 320, desktop 1366)
+// Rumahku: 12 dari batas rumah (bawaan 18), lihat seluruh rumah, Atur denah 12 ruangan (HP 390, 320, desktop 1366)
+const MAXR = cat.settings?.house?.maxRooms ?? 18;
 for (const vp of [[390, 844], [320, 568], [1366, 820]]) {
   const V = vp[0] === 390 ? D : await view(D, vp);
   await home(V);
   await V.p.click('.roompill'); await W(600);
   const txt = await V.p.locator('.sheet').innerText();
-  check(/12\/12 ruangan/.test(txt) && (await V.p.locator('.sheet .room').count()) === 12, `${vp[0]}: Rumahku menampilkan 12/12 ruangan`);
+  check(txt.includes(`12/${MAXR} ruangan`) && (await V.p.locator('.sheet .room').count()) === 12, `${vp[0]}: Rumahku menampilkan 12/${MAXR} ruangan`);
   await V.p.locator('.sheet .btn:has-text("Lihat seluruh rumah")').click(); await W(2200);
   const n = await V.p.evaluate(() => new Set([...document.querySelectorAll('svg.room [data-r]')].map((e) => e.getAttribute('data-r'))).size);
   check(n === 12, `${vp[0]}: rumah 12 ruangan tergambar (${n})`);
@@ -387,7 +392,9 @@ for (const vp of [[390, 844], [320, 568], [1366, 820]]) {
   // tombol bawah di dalam layar; deretan pilihan ruangan bisa digeser (gulir mendatar) sampai pilihan terakhir
   const off = await V.p.evaluate(() => [...document.querySelectorAll('.planbar .row .btn, .planbar .pick')].some((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1; }));
   const lastChip = await V.p.evaluate(() => { const pk = document.querySelector('.planbar .pick'), c = [...document.querySelectorAll('.planbar .pick .chip')].pop(); if (!pk || !c) return false; c.scrollIntoView({ inline: 'end', block: 'nearest' }); const a = pk.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.right <= a.right + 1 && b.left >= a.left - 1; });
-  check(chips === 12 && labels === 12 && !off && lastChip, `${vp[0]}: Atur denah menampilkan 12 ruangan (pilihan ${chips}, label ${labels}), tombol di dalam layar, pilihan terakhir bisa digulir`);
+  // label nama: di layar sempit hanya yang tidak saling menutupi yang tampil (sisanya lewat deretan pilihan / perbesar)
+  const tumpuk = await V.p.evaluate(() => { const L = [...document.querySelectorAll('.plabel')].map((e) => e.getBoundingClientRect()); let n = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (Math.min(L[i].right, L[j].right) - Math.max(L[i].left, L[j].left) > 2 && Math.min(L[i].bottom, L[j].bottom) - Math.max(L[i].top, L[j].top) > 2) n++; return n; });
+  check(chips === 12 && labels >= 3 && labels <= 12 && tumpuk === 0 && !off && lastChip, `${vp[0]}: Atur denah menampilkan 12 ruangan (pilihan ${chips}, label ${labels}, bertumpuk ${tumpuk}), tombol di dalam layar, pilihan terakhir bisa digulir`);
   await V.p.locator('.planbar .pick .chip').last().click(); await W(600);
   check(/dipilih/.test(await V.p.locator('.planbar p').first().innerText()), `${vp[0]}: Atur denah: ruangan ke-12 bisa dipilih`);
   await V.p.screenshot({ path: `${OUT}/atur-denah-12-${vp[0]}.png` });
