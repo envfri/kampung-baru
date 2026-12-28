@@ -3123,6 +3123,24 @@
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (Math.abs(L[i].x - L[j].x) < (w(L[i].name) + w(L[j].name)) / 2 && Math.abs(L[i].y - L[j].y) < 24) return true;
     return false;
   });
+  /**
+   * Rumah besar (sampai 18 ruangan) di layar HP: label ringkas pun masih bertumpuk. Yang ditampilkan hanya label yang
+   * tidak menutupi label lain (yang dipilih & yang terputus selalu tampil); sisanya muncul saat diperbesar atau lewat
+   * daftar ruangan di kartu Atur denah.
+   */
+  const planHidden = $derived.by(() => {
+    const out = new Set<string>();
+    if (!planTight) return out;
+    const w = (l: { name: string; sel: boolean }) => (l.sel ? l.name.length * 7.6 + 24 : Math.min(84, l.name.length * 6.3 + 15));
+    const kept: typeof planLabels = [];
+    const order = [...planLabels].sort((a, b) => Number(b.sel) - Number(a.sel) || Number(b.apart) - Number(a.apart) || a.y - b.y || a.x - b.x);
+    for (const l of order) {
+      const hit = kept.some((k) => Math.abs(k.x - l.x) < (w(k) + w(l)) / 2 + 2 && Math.abs(k.y - l.y) < 19);
+      if (hit && !l.sel && !l.apart) out.add(l.id);
+      else kept.push(l);
+    }
+    return out;
+  });
 
   /* ---------------- Jepret: foto pemandangan (lib/jepret.svelte.ts) ---------------- */
   // Masuk mode Jepret: kamera berhenti mengikuti pet (bingkai tidak bergeser saat pet berjalan); keluar: kamera kembali.
@@ -3282,7 +3300,7 @@
     {#if t.self || !H.members.some((m) => m.id === t.id)}<span class="tag" class:self={t.self} style="left:{t.x}px;top:{t.y}px">{t.name}</span>
     {:else}<button class="tag tap" style="left:{t.x}px;top:{t.y}px" aria-label="Lihat profil {t.name}" onclick={() => { H.card = t.id; sfx.tap(); }}>{t.name}</button>{/if}
   {/each}
-  {#each planLabels as l (l.id)}<span class="plabel" class:tight={planTight && !l.sel} class:sel={l.sel} class:apart={l.apart} style="left:{l.x}px;top:{l.y}px" title={l.name}>{l.name}</span>{/each}
+  {#each planLabels as l (l.id)}{#if !planHidden.has(l.id)}<span class="plabel" class:tight={planTight && !l.sel} class:sel={l.sel} class:apart={l.apart} style="left:{l.x}px;top:{l.y}px" title={l.name}>{l.name}</span>{/if}{/each}
   {#each H.bubbles as b (b.id)}
     {@const at = bpos[b.who]}
     {#if at}<p class="bubble hb" class:emo={!!b.emote} style="left:{at.x}px;top:{at.y}px" role="status">{#if b.emote}{@html EMOTE_ICON[b.emote] ?? ''}{:else}{b.text}{/if}</p>{/if}
